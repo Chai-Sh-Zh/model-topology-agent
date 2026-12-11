@@ -1,23 +1,53 @@
-# Validation report · v0.1.0
+# Validation report · v0.2.0
 
-## Completed
+## Unit and packaging checks
 
-- `python -m compileall -q model_topology_agent` — passed.
-- `PYTHONPATH=. pytest -q` — **4 passed**.
-- `python -m pip install -e . --no-build-isolation --no-deps` — passed in the build environment.
-- `python -m model_topology_agent.cli --help` — passed; CLI entry point resolves.
-- Generated HTML from a synthetic Mixtral-shaped fixture — passed structural checks for `#step2`, `#step3`, embedded JSON, evidence IDs, and KV Cache visual semantics.
-- Embedded JavaScript extracted from generated HTML and checked with `node --check` — passed.
-- Reference CSS byte content is embedded without modification.
-- Unknown architecture test confirms fail-closed behavior when the optional LLM fallback is not configured.
-- Mixtral fixture test confirms the generator does not invent a Shared Expert when config does not declare one.
+- `python3 -m compileall -q model_topology_agent tests` — passed.
+- `PYTHONPATH=. pytest -q` — **17 passed** (including `minicpm5_moe` Dense+MoE split, Gated Attention, weight-index corroboration, collector duplicate-locator regression, and safe renderer JSON payload tests).
+- `python3 -m model_topology_agent.cli --help` — passed.
+- DAG validator checks edge endpoints, evidence IDs, parent/drill references, duplicate graph IDs and cycles.
 
-## Not claimed as completed
+## Live Hugging Face end-to-end checks
 
-- No real Hugging Face target model URL was supplied, so this delivery has not been validated against a live repository/model.
-- Headless Chromium screenshot capture was attempted but stalled in the build container; pixel-level screenshot regression and visual overlap approval remain open.
-- Source-line-level provenance and full interprocedural tensor-shape analysis are future increments.
+- `openbmb/MiniCPM5-15B-A2.5B` (commit `7fb38b9e63b56bf2bf9558a961bccca65fc2d2b6`, public, no weight shards downloaded):
+  - Generated 6 graphs (`root`, `block_dense`, `block`, `attention`, `dense_ffn`, `ffn`) with `validation_errors: []`.
+  - Corroborated `model.safetensors.index.json` (13,269 tensors, 28 layers, Dense Layer `[0]`, MoE Layers `1–27`, 160 routed experts, 1 shared expert, router `e_score_correction_bias`, independent `embed_tokens` / `lm_head`).
+  - Explicitly represented `first_k_dense_replace=1`, `intermediate_size=8192`, `moe_intermediate_size=512`, `routed_scaling_factor=3.66`, GQA 32Q/2KV (`head_dim=128`, `4096 → 2048`), `use_gated_attention=True`, and `tie_word_embeddings=False`.
+  - Kept `confidence: "low"` and explicit `unresolved` items because the Hub repo has no custom `modeling*.py`.
+  - Audited all 6 tabs, Prefill/Decode switching, drill-down (`stack_dense → block_dense → dense_ffn`, `stack_moe → block → ffn → route_scale`), and rendered screenshots in Google Chrome via Playwright: 0 overlaps, 0 text overflows, 0 edge hits, 0 arrow issues, 0 JS errors.
+- `Qwen/Qwen2.5-0.5B` (commit `060db6499f32faf8b98477b0a26969ef7d8b9987`):
+  - Generated 4 graphs cleanly with `validation_errors: []` (regression check for dense decoder models).
 
-## Review conclusion
+## Adapter fixtures
 
-The code package, CLI metadata, topology IR, conservative rule path, validator, reference-layout renderer, and automated unit tests are implemented. Treat v0.1.0 as a usable engineering baseline, not a universal model reverse-engineering solution. Add and test a dedicated adapter before claiming exact support for a new or hybrid architecture.
+Synthetic fixtures cover:
+
+- Mixtral/MoE: Router, Top-K, routed experts and no invented Shared Expert.
+- MiniCPM5-MoE: `first_k_dense_replace=1` Dense+MoE split, Gated GQA, `routed_scaling_factor=3.66`, `moe_intermediate_size=512`, Shared Expert, and `model.safetensors.index.json` corroboration.
+- DeepSeek V2-style MLA: Q low-rank path, compressed KV latent, RoPE key cache, KV up-projection and MLA score/value path.
+- Hybrid Attention: per-layer `layer_types` selector with local and global attention branches.
+- LLaVA-style multimodal: declared text + vision configuration, fusion and language decoder; Whisper-style audio Seq2Seq has a separate audio-encoder-to-text-decoder path.
+- T5-style Encoder-Decoder: source Encoder, target Decoder, Cross-Attention Memory and a dedicated Cross-Attention graph.
+- Vision-only ViT fixture & `unknown_arch` / `NovelNet`: fail-closed preserved.
+
+## Browser visual regression
+
+Command: `python tests/visual_regression.py`
+
+Browser: `/usr/bin/google-chrome` via Playwright, viewport 1600×1000.
+
+- 10 screenshots (`reference-step2/3`, `generated-step2/3`, `deepseek-mla`, `hybrid-attention`, `multimodal`, `encoder-decoder`, `whisper-audio-seq2seq`, `minicpm5-moe`) — passed (`mean_abs_diff <= 0.015`).
+- 33 audited graph views across Mixtral + 6 adapter fixtures:
+  - Node rectangle overlaps — 0.
+  - Text overflow outside node rectangles — 0.
+  - Edge paths crossing non-endpoint node interiors — 0.
+  - Arrow target-gap/occlusion issues — 0.
+  - Browser JS runtime errors — 0.
+- Phase switch, Next, graph tab (including inspector reset on tab change), node inspector and keyboard activation — passed.
+
+## Not claimed as complete
+
+- No runtime execution tracing (`torch.export` / FX / ONNX) or full interprocedural symbolic shape solver.
+- Weight index corroborates module presence and layer split only; it does not replace Forward source verification when `modeling*.py` is absent from the Hub repo.
+- Multimodal patch/crop/frame/audio chunking and exact fusion order still require model-specific source evidence.
+- The static call graph is a best-effort AST view, not a complete Python execution graph.

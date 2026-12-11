@@ -1,36 +1,45 @@
-# Agent design notes
+# Model Topology Agent · v0.2.0 design record
 
-## Lifecycle / task checklist
+## Task checklist
 
-- [x] Define input contract: Hugging Face model URL or repo ID, optional revision.
-- [x] Define output contract: standalone HTML + machine-readable audit JSON.
-- [x] Inspect and freeze the uploaded reference HTML/CSS.
-- [x] Implement repository retrieval with revision metadata and bounded artifact reads.
-- [x] Implement evidence collection and static source analysis.
-- [x] Implement known-family topology adapter and optional LLM fallback.
-- [x] Implement DAG integrity validation.
-- [x] Implement HTML rendering with the reference visual system and interactive sections.
-- [x] Bind graph nodes to stable evidence IDs and surface them in the formula inspector.
-- [x] Add tests for supported and unsupported architectures.
-- [ ] Expand model-family adapters and golden fixture coverage.
-- [ ] Add source-line provenance on every graph edge/node.
-- [ ] Add browser screenshot and overlap regression suite.
+- [x] Freeze uploaded reference HTML/CSS and preserve model-topology section contract.
+- [x] HF repository retrieval, revision SHA, bounded source artifact reads.
+- [x] Evidence collection with stable config and source evidence IDs.
+- [x] Dedicated DeepSeek MLA, Hybrid Attention, Multimodal, Encoder-Decoder specialist adapters.
+- [x] Static Python AST Forward roots, call edges, local tensor definition/use dependencies.
+- [x] Source operator and shape-operation cues with file/line locators.
+- [x] Symbolic Prefill/Decode, GQA, MLA, and Encoder-Decoder shape equations.
+- [x] L4 source call-graph and local tensor-dependency graph output.
+- [x] DAG validation including cycle detection.
+- [x] Chromium/Playwright screenshot golden suite based on the uploaded reference HTML.
+- [x] Automatic node-overlap, text-overflow, edge-through-node, arrow-target-gap and JS error checks.
+- [x] Interaction checks for phase switching, next-step, graph tabs, node inspector and keyboard activation.
+- [x] Golden fixtures and screenshot coverage for Mixtral, MLA, Hybrid, Multimodal, Encoder-Decoder.
+- [ ] Live end-to-end verification against a user-selected Hugging Face repository and pinned commit.
+- [ ] Dynamic runtime graph extraction (`torch.export` / FX / ONNX) and full symbolic shape solver.
 
 ## Execution sequence
 
-1. Confirm problem: distinguish model graph from hardware mapping, workload/performance, and serving scheduler.
-2. Analyze: identify artifacts and source-of-truth priority; build graph IR before HTML.
-3. Solution: orchestrator + specialist subagents + validator + renderer + audit.
-4. Subagent implementation: each specialist has typed inputs/outputs and no hidden side effects.
-5. System review: validate graph integrity, source confidence, template contract, security, and visual layout.
-6. Delivery: HTML + audit JSON + source package + tests + docs.
+1. Confirm scope: model graph only; do not mix hardware mapping, tile planning or performance modeling.
+2. Analyze evidence hierarchy and identify adapter misclassification paths.
+3. Design specialist adapters, source-level graph representation and symbolic shape facts.
+4. Implement adapters, AST call/dataflow extraction, shape equations, graph validator and renderer.
+5. Run unit tests, browser screenshots, geometry checks and interaction checks.
+6. Review unresolved semantics and state exactly what synthetic fixtures do/do not prove.
+7. Deliver source package, golden screenshots, audit and validation reports.
 
 ## Evidence hierarchy
 
-1. Forward implementation source (`modeling*.py`, config implementation, custom model code) for execution order and branching.
-2. `config.json` for dimensions, layer counts, architecture declaration and feature toggles.
-3. Weight index / tensor names for corroborating module presence and parameter shapes.
-4. Model card / docs for intended semantics and model-level explanation.
-5. Architecture-family prior only as an explicitly labeled inference.
+1. Forward implementation source (`modeling*.py`, custom model code): execution order, branching, operator calls.
+2. `config.json`: dimensions, layer counts, architecture declarations and feature toggles.
+3. Weight index/tensor names: module presence and parameter shape corroboration only.
+4. Model card/docs: intended semantics and model-level context.
+5. Architecture-family prior: inference only; never silently upgrades to source fact.
 
-A mismatch between sources is a review blocker. Do not auto-reconcile silently.
+## Non-goals / safety boundaries
+
+- Never execute remote model code or enable `trust_remote_code`.
+- Do not infer every operator from parameter names.
+- Do not fill missing dimensions with plausible concrete values.
+- Do not call synthetic fixture tests real-model validation.
+- Do not output hardware resource mapping or performance estimates.

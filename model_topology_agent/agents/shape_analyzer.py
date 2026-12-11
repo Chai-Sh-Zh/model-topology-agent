@@ -1,14 +1,51 @@
+from __future__ import annotations
+
 class ShapeAnalyzer:
-    """Derive symbolic Prefill/Decode shape facts from config; never guesses missing dims."""
-    def run(self, config: dict) -> dict:
-        h=config.get('hidden_size','H'); q=config.get('num_attention_heads','n_q')
-        kv=config.get('num_key_value_heads',q)
-        d=config.get('head_dim', (h//q if isinstance(h,int) and isinstance(q,int) and q else 'd'))
-        vocab=config.get('vocab_size','V')
-        experts=config.get('num_local_experts',config.get('n_routed_experts',None))
-        topk=config.get('num_experts_per_tok',config.get('num_experts_per_token',None))
-        return {'hidden_size':h,'vocab_size':vocab,'query_heads':q,'kv_heads':kv,'head_dim':d,
-          'prefill':{'input':'[S]','hidden':f'[S, {h}]','q':f'[{q}, S, {d}]','kv':f'[{kv}, S, {d}]','scores':f'[{q}, S, S]'},
-          'decode':{'input':'[1]','hidden':f'[1, {h}]','q':f'[{q}, 1, {d}]','kv':f'[{kv}, S_ctx+1, {d}]','scores':f'[{q}, 1, S_ctx+1]'},
-          'moe':{'experts':experts,'top_k':topk},
-          'unknowns':[k for k in ('hidden_size','num_attention_heads','num_key_value_heads','vocab_size') if k not in config]}
+    """Config + source-cue symbolic shape derivation. No concrete runtime values guessed."""
+    def run(self, config: dict, source_signals: dict | None = None) -> dict:
+        c = config; source_signals = source_signals or {}
+        hidden = c.get("hidden_size", "H")
+        qh = c.get("num_attention_heads", c.get("num_heads", "n_q"))
+        kvh = c.get("num_key_value_heads", c.get("num_kv_heads", qh))
+        if "head_dim" in c: hd = c["head_dim"]
+        elif isinstance(hidden, int) and isinstance(qh, int) and qh and hidden % qh == 0: hd = hidden // qh
+        else: hd = "D"
+        attn_inner = qh * hd if isinstance(qh, int) and isinstance(hd, int) else f"{qh}×{hd}"
+        vocab = c.get("vocab_size", "V")
+        inter = c.get("intermediate_size", c.get("ffn_hidden_size", "I"))
+        moe_inter = c.get("moe_intermediate_size")
+        shared_inter = c.get("shared_expert_intermediate_size", moe_inter)
+        layers = c.get("num_hidden_layers", c.get("num_layers", "L"))
+        experts = c.get("num_local_experts", c.get("n_routed_experts", c.get("num_experts", None)))
+        topk = c.get("num_experts_per_tok", c.get("num_experts_per_token", c.get("moe_top_k", None)))
+        shared_experts = c.get("n_shared_experts")
+        first_k_dense = c.get("first_k_dense_replace", 0)
+        routed_scale = c.get("routed_scaling_factor")
+        use_gated_attn = bool(c.get("use_gated_attention"))
+        qk_nope = c.get("qk_nope_head_dim"); qk_rope = c.get("qk_rope_head_dim"); vdim = c.get("v_head_dim", hd)
+        mla_rank = c.get("kv_lora_rank")
+        is_encdec = c.get("is_encoder_decoder") is True
+        layer_types = c.get("layer_types") or c.get("layers_block_type") or []
+        shape_events = source_signals.get("shape_events", [])
+        return {
+            "symbols": {"B":"batch", "S":"prompt_length", "S_q":"query_length", "S_k":"key_length", "S_ctx":"cached_context_length", "S_src":"source_length", "S_tgt":"target_length", "H":hidden, "V":vocab},
+            "hidden_size":hidden,"vocab_size":vocab,"layers":layers,"query_heads":qh,"kv_heads":kvh,"head_dim":hd,"attn_inner_dim":attn_inner,"intermediate_size":inter,"moe_intermediate_size":moe_inter,
+            "prefill":{"input":"[B,S]","embedding":f"[B,S,{hidden}]","q":f"[B,{qh},S,{hd}]","k":f"[B,{kvh},S,{hd}]","v":f"[B,{kvh},S,{hd}]","scores":f"[B,{qh},S,S]","context":f"[B,S,{qh}×{hd}]","ffn":f"[B,S,{inter}]"},
+            "decode":{"input":"[B,1]","embedding":f"[B,1,{hidden}]","q":f"[B,{qh},1,{hd}]","k_cache":f"[B,{kvh},S_ctx+1,{hd}]","v_cache":f"[B,{kvh},S_ctx+1,{hd}]","scores":f"[B,{qh},1,S_ctx+1]","context":f"[B,1,{qh}×{hd}]","ffn":f"[B,1,{inter}]"},
+            "equations":[
+                {"name":"Q/K/V projection","equation":f"[B,S,{hidden}] × [{attn_inner},{hidden}] → [B,{qh},S,{hd}] (Q); KV uses Hkv={kvh}" + (" ; use_gated_attention=true adds Gate branch" if use_gated_attn else "")},
+                {"name":"Attention scores","equation":f"[B,Hq,Sq,D] × [B,Hkv,D,Sk] → [B,Hq,Sq,Sk]; GQA requires KV head broadcast/group mapping when Hq ≠ Hkv"},
+                {"name":"Attention context","equation":f"[B,Hq,Sq,Sk] × [B,Hkv,Sk,Dv] → [B,Hq,Sq,Dv]; O-proj [{attn_inner} → {hidden}]"},
+                {"name":"Gated FFN","equation":f"Dense [B,S,{hidden}] → Gate/Up [B,S,{inter}] → Down [B,S,{hidden}]" + (f" ; MoE Expert [B,S,{moe_inter}]" if moe_inter is not None else "")},
+            ],
+            "gated_attention":{"enabled":use_gated_attn,"attn_inner_dim":attn_inner,"gate_shape":f"[B,S_q,{attn_inner}]" if use_gated_attn else None},
+            "mla":{"kv_lora_rank":mla_rank,"q_lora_rank":c.get("q_lora_rank"),"qk_nope_head_dim":qk_nope,"qk_rope_head_dim":qk_rope,"v_head_dim":vdim,
+                   "compressed_kv":f"[B,S,{mla_rank}]" if mla_rank is not None else None,
+                   "qk_head":f"[{qk_nope}+{qk_rope}]" if qk_nope is not None and qk_rope is not None else None},
+            "hybrid":{"layer_types":layer_types,"layer_type_counts":{str(x):list(map(str,layer_types)).count(str(x)) for x in dict.fromkeys(map(str,layer_types))},"sliding_window":c.get("sliding_window")},
+            "encoder_decoder":{"enabled":is_encdec,"encoder_layers":c.get("num_layers",c.get("num_hidden_layers","L_enc")),"decoder_layers":c.get("num_decoder_layers",c.get("num_layers","L_dec")),"encoder_input":"[B,S_src]","encoder_hidden":f"[B,S_src,{hidden}]","decoder_input":"[B,S_tgt]","cross_attention":f"Q=[B,{qh},S_tgt,{hd}]; K/V=[B,{kvh},S_src,{hd}]"},
+            "moe":{"experts":experts,"top_k":topk,"shared_experts":shared_experts,"dense_intermediate_size":inter,"moe_intermediate_size":moe_inter,"shared_expert_intermediate_size":shared_inter,"first_k_dense_replace":first_k_dense,"routed_scaling_factor":routed_scale,"expert_ffn":f"[B,S,{moe_inter}]" if moe_inter is not None else None},
+            "source_shape_ops":shape_events,
+            "source_shape_op_count":len(shape_events),
+            "unknowns":[k for k in ("hidden_size","num_attention_heads","vocab_size") if k not in c],
+        }

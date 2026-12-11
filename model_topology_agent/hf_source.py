@@ -28,7 +28,7 @@ class HuggingFaceSource:
         raise ValueError("请输入 Hugging Face 模型 URL 或 namespace/model 格式")
 
     def _get(self, url: str) -> bytes:
-        headers = {"User-Agent": "model-topology-agent/0.1"}
+        headers = {"User-Agent": "model-topology-agent/0.2.0"}
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
         req = urllib.request.Request(url, headers=headers)
@@ -61,7 +61,8 @@ class HuggingFaceSource:
             if name not in files: continue
             try:
                 raw = self._get(f"{base}/{repo_id}/resolve/{revision}/{name}")
-                if len(raw) > 1_500_000:
+                max_bytes = 4_000_000 if name.endswith(".index.json") else 1_500_000
+                if len(raw) > max_bytes:
                     continue
                 contents[name] = raw.decode("utf-8", errors="replace")
             except Exception:

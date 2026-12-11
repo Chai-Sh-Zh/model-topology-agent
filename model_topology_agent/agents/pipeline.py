@@ -24,7 +24,7 @@ class TopologyAgent:
         repo=self.source.load(repo_id, revision or parsed_revision)
         model=self.collector.run(repo)
         signals=self.source_analyzer.run(model)
-        shape_facts=self.shape_analyzer.run(model.config)
+        shape_facts=self.shape_analyzer.run(model.config,signals)
         try:
             topo=self.builder.run(model,signals,shape_facts)
         except UnsupportedArchitecture:

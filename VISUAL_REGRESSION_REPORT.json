@@ -1,0 +1,344 @@
+{
+  "browser": "/usr/bin/google-chrome",
+  "screenshots": {
+    "reference-step2.png": {
+      "pass": true,
+      "mean_abs_diff": 2e-06,
+      "threshold": 0.015
+    },
+    "reference-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "generated-step2.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "generated-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "deepseek-mla-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "hybrid-attention-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "multimodal-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "encoder-decoder-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "whisper-audio-seq2seq-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "minicpm5-moe-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.000367,
+      "threshold": 0.015
+    }
+  },
+  "geometry": {
+    "L1 fixture/mixtral-visual · 端到端模型拓扑": {
+      "nodeCount": 5,
+      "edgeCount": 4,
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "L2 单个 Decoder Layer 的有向拓扑": {
+      "nodeCount": 7,
+      "edgeCount": 8,
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "L3 Attention：Q/K/V 投影、KV Cache 与上下文聚合": {
+      "nodeCount": 11,
+      "edgeCount": 13,
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "L3 MoE 路由 / Dense FFN 内部算子拓扑": {
+      "nodeCount": 5,
+      "edgeCount": 4,
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "L4 源码级 Forward 调用关系": {
+      "nodeCount": 4,
+      "edgeCount": 2,
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "L4 局部张量变量定义与使用关系": {
+      "nodeCount": 4,
+      "edgeCount": 2,
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    }
+  },
+  "interaction": {
+    "phase_switch": "pass",
+    "next_step": "pass",
+    "graph_tab": "pass",
+    "node_inspector": "pass",
+    "keyboard_activation": "pass"
+  },
+  "console_errors": [],
+  "adapter_geometry": {
+    "deepseek-mla": {
+      "L1 fixture/deepseek_v2-visual · 端到端模型拓扑": {
+        "nodeCount": 5,
+        "edgeCount": 4,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 单个 Decoder Layer 的有向拓扑": {
+        "nodeCount": 7,
+        "edgeCount": 8,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 DeepSeek Multi-head Latent Attention (MLA)": {
+        "nodeCount": 12,
+        "edgeCount": 15,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 MoE 路由 / Dense FFN 内部算子拓扑": {
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L4 源码级 Forward 调用关系": {
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      }
+    },
+    "hybrid-attention": {
+      "L1 fixture/qwen2-visual · 端到端模型拓扑": {
+        "nodeCount": 5,
+        "edgeCount": 4,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 单个 Decoder Layer 的有向拓扑": {
+        "nodeCount": 7,
+        "edgeCount": 8,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Hybrid Attention：局部窗口与全局注意力": {
+        "nodeCount": 5,
+        "edgeCount": 5,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 MoE 路由 / Dense FFN 内部算子拓扑": {
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L4 源码级 Forward 调用关系": {
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      }
+    },
+    "multimodal": {
+      "L1 fixture/llava-visual · 多模态架构拓扑": {
+        "nodeCount": 7,
+        "edgeCount": 7,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 语言 Decoder 模块边界": {
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      }
+    },
+    "encoder-decoder": {
+      "L1 fixture/t5-visual · Encoder-Decoder": {
+        "nodeCount": 6,
+        "edgeCount": 5,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 Decoder Stack 内部拓扑": {
+        "nodeCount": 7,
+        "edgeCount": 8,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Attention：Q/K/V 投影、KV Cache 与上下文聚合": {
+        "nodeCount": 11,
+        "edgeCount": 13,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 MoE 路由 / Dense FFN 内部算子拓扑": {
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 Encoder 主干拓扑": {
+        "nodeCount": 4,
+        "edgeCount": 3,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Encoder-Decoder Cross-Attention": {
+        "nodeCount": 9,
+        "edgeCount": 9,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L4 源码级 Forward 调用关系": {
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      }
+    },
+    "whisper-audio-seq2seq": {
+      "L1 fixture/whisper-visual · 多模态架构拓扑": {
+        "nodeCount": 6,
+        "edgeCount": 5,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 语言 Decoder 模块边界": {
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      }
+    },
+    "minicpm5-moe": {
+      "L1 fixture/minicpm5_moe-visual · 端到端模型拓扑": {
+        "nodeCount": 6,
+        "edgeCount": 5,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 Layer 0 Dense Block 有向拓扑": {
+        "nodeCount": 7,
+        "edgeCount": 8,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 Layers 1–27 MoE Block 有向拓扑": {
+        "nodeCount": 7,
+        "edgeCount": 8,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Gated GQA Attention：Q/K/V/Gate 投影、KV Cache 与门控输出": {
+        "nodeCount": 13,
+        "edgeCount": 16,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Layer 0 Dense FFN（intermediate=8192）": {
+        "nodeCount": 5,
+        "edgeCount": 5,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 MoE 路由 / Dense FFN 内部算子拓扑": {
+        "nodeCount": 7,
+        "edgeCount": 7,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      }
+    }
+  },
+  "pass": true
+}

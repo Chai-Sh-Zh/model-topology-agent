@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>MiniCPM5-15B-A2.5B｜模型架构与算子拓扑</title>
+<style>
+:root{
+  --bg:#f4f7fb;--panel:#ffffff;--text:#0f172a;--muted:#64748b;--line:#dbe3ee;
+  --blue:#2563eb;--green:#16a34a;--amber:#d97706;--purple:#7c3aed;--teal:#0d9488;--orange:#ea580c;--slate:#475569;--pink:#db2777;
+  --shadow:0 8px 28px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14.5px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+
+header{padding:24px 20px 18px;text-align:center;background:linear-gradient(135deg,#eff6ff 0%,#f5f3ff 55%,#f0fdf4 100%);border-bottom:1px solid var(--line)}
+header h1{margin:0 0 6px;font-size:clamp(22px,3.4vw,28px);letter-spacing:-.02em}
+header p{margin:0 auto;max-width:900px;color:#475569;font-size:13.5px}
+
+.step-nav{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 14px;box-shadow:0 2px 10px rgba(15,23,42,.04)}
+.step-nav-inner{max-width:1840px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.step-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:#f8fafc;color:#334155;font-size:12px;font-weight:700;text-decoration:none;transition:.15s}
+.step-pill:hover{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.step-pill b{display:inline-block;background:#1e293b;color:#fff;border-radius:99px;padding:0 6px;font-size:11px}
+
+main{max-width:1840px;margin:20px auto;padding:0 16px 48px;display:flex;flex-direction:column;gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);scroll-margin-top:58px}
+.arch-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.arch-head h2{font-size:18.5px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.step-badge{background:#1d4ed8;color:#fff;font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;letter-spacing:.02em}
+.muted{color:var(--muted);font-size:13px}
+.tag{display:inline-block;border-radius:99px;padding:3px 10px;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700;white-space:nowrap}
+
+.dy-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px;display:block;overflow-x:auto}
+.dy-tbl th,.dy-tbl td{text-align:left;padding:7px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+.dy-tbl th{color:#475569;font-weight:700;background:#f8fafc;white-space:nowrap}
+.dy-tbl td:nth-child(2){font-variant-numeric:tabular-nums}
+.dy-tbl code{font-size:11.5px;background:#f1f5f9;border-radius:4px;padding:1px 5px}
+.arch-foot{margin-top:12px;padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px solid var(--line);font-size:13px}
+
+/* Step 1 SVG 硬件架构图样式 */
+.hw-svg-wrap{overflow-x:auto;border:1.5px solid #cbd5e1;border-radius:14px;background:linear-gradient(180deg,#f8fbff 0%,#f1f5f9 100%);padding:10px}
+.hw-svg-wrap svg{display:block;width:100%;min-width:1040px;height:auto}
+.hw-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px;color:#334155;align-items:center}
+.hw-legend span{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.hw-legend i{display:inline-block;width:22px;height:4px;border-radius:2px}
+
+/* Step 2 系统概览与数据流 */
+.system-flow{display:grid;grid-template-columns:1fr;gap:8px;max-width:1500px;margin:8px auto}
+.system-branch{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+.system-path{display:flex;flex-direction:column;gap:6px;border:1px dashed #cbd5e1;border-radius:12px;padding:11px;background:#fbfdff}
+.system-path-title{font-size:12.5px;font-weight:800;text-align:center;color:#334155;padding:2px}
+.system-node{border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.system-node b{font-size:13.5px}.system-node small{color:var(--muted);font-size:12px}
+.system-node.external{background:#f8fafc}.system-node.hosted{background:#fff7ed;border-color:#fdba74}.system-node.local{background:#eff6ff;border:2px solid #60a5fa}.system-node.output{background:#f0fdf4;border-color:#86efac}
+.system-arrow{text-align:center;color:#64748b;font-size:12px;font-weight:700}
+@media(max-width:760px){.system-branch{grid-template-columns:1fr}}
+
+.gc{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:2px 6px;line-height:1.25;white-space:nowrap}
+
+.dy-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:8px 0}
+.dy-modes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.dy-modes>span{font-size:12px;color:var(--muted);font-weight:600}
+.dy-modes button,.dy-ctl button,.dy-ctl select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 11px;cursor:pointer;font:inherit;font-size:13px;font-weight:650;color:var(--text)}
+.dy-modes button.active{background:#eaf1ff;border-color:#8bb2ff;color:#1d4ed8}
+.dy-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dy-ctl button.primary{background:#166534;color:#fff;border-color:#166534;min-width:82px}
+.dy-ctl label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.dy-tl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:6px 0}
+.dy-tl button{position:relative;overflow:hidden;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 4px 6px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--text);text-align:center;line-height:1.3}
+.dy-tl button small{display:block;font-weight:500;color:var(--muted);font-size:10.5px}
+.dy-tl button.done{background:#f0fdf4;border-color:#bbf7d0}
+.dy-tl button.active{border:2px solid var(--green);background:#f0fdf4;padding:6px 3px 5px}
+.dy-tl button i{position:absolute;left:0;bottom:0;height:3px;background:var(--green);width:0}
+@media(max-width:900px){.dy-tl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dy-scrub{width:100%;margin:2px 0 8px;accent-color:#16a34a}
+.dy-stage{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:linear-gradient(#fbfdff,#f6f8fc)}
+.dy-stage svg{display:block;width:100%;min-width:980px;height:auto}
+.dy-read{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;font-size:12.5px;color:var(--muted)}
+.dy-read b{color:var(--text);margin-left:4px;font-variant-numeric:tabular-nums}
+
+.dy-node rect{fill:#fff;stroke:#cbd5e1;stroke-width:1.2;transition:opacity .25s,stroke .25s}
+.dy-node.in rect{fill:#f8fafc}.dy-node.logic rect{fill:#f5f3ff;stroke:#c4b5fd}.dy-node.model rect{fill:#eff6ff;stroke:#93c5fd}
+.dy-node.core rect{fill:#eef2ff;stroke:#6366f1;stroke-width:2}.dy-node.sched rect{fill:#fffbeb;stroke:#fcd34d}.dy-node.cache rect{fill:#fef2f2;stroke:#dc2626;stroke-width:2}.dy-node.cache.on rect{stroke:#dc2626;filter:drop-shadow(0 0 4px rgba(220,38,38,.28))}.dy-node.cache .t{fill:#991b1b}.dy-node.cache .s{fill:#b91c1c}.dy-node.out rect{fill:#f0fdf4;stroke:#86efac}
+.dy-node text{fill:#172033;pointer-events:none}.dy-node.subnode rect{stroke-width:1.1}.dy-node.subnode .t{font-size:10px}.dy-node.subnode .s{font-size:8.5px}.dy-node .p{font-size:10.5px;font-weight:700;fill:#0f766e}.dy-node .t{font-size:12.5px;font-weight:700}.dy-node .s{font-size:10.5px;fill:#64748b}
+.dy-node{opacity:.58;transition:opacity .25s;cursor:pointer;outline:none}.dy-node:hover rect,.dy-node:focus-visible rect{stroke:#2563eb;stroke-width:2.4}.dy-node.sel rect{stroke:#2563eb;stroke-width:3.4}.dy-node.on{opacity:1}.dy-node.dim{opacity:.68}
+.dy-node.on rect{stroke:#16a34a;stroke-width:2.4;filter:drop-shadow(0 0 5px rgba(22,163,74,.45))}
+.dy-sub{fill:#fff;stroke:#ddd6fe;stroke-width:1;transition:.2s}.dy-sub.lit{fill:#ede9fe;stroke:#7c3aed}
+.dy-subt{font-size:11.5px;font-weight:700;fill:#334155}.dy-subs{font-size:10px;fill:#64748b}
+.dy-path{fill:none;stroke:#cbd5e1;stroke-width:2;opacity:.55}
+.dy-path.on{stroke-width:2.6;opacity:1;stroke-dasharray:7 6;animation:dydash .8s linear infinite}
+@keyframes dydash{to{stroke-dashoffset:-13}}
+.dy-paused .dy-path.on{animation-play-state:paused}
+.dy-hd{font-size:11.5px;font-weight:800;fill:#64748b;letter-spacing:.02em}
+.dy-blk{fill:#e0e7ff}.dy-blk.lit{fill:#6366f1}.dy-blk.cur{fill:#16a34a}
+.dy-grp{fill:none;stroke:#fcd34d;stroke-dasharray:4 4}
+.dy-lp{font-size:11px;fill:#9a3412;font-weight:700}
+
+/* Step 3 拓扑图 */
+.dy-io{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.dy-io div{background:#f1f5f9;border-radius:9px;padding:9px;font-size:13px}.dy-io div:last-child{background:#f0fdf4}.dy-io label{display:block;font-size:11px;color:var(--muted)}
+@media(max-width:760px){.dy-io{grid-template-columns:1fr}}
+.dy-nn{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:6px}
+.dy-nn.y{background:#ede9fe;color:#6d28d9}.dy-nn.n{background:#f1f5f9;color:#475569}.dy-nn.p{background:#fef3c7;color:#92400e}
+
+.dy-graphs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.dy-gbox{border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#fbfdff;max-width:100%;flex:1;min-width:300px}
+.dy-gbox.focus{border:2px solid #16a34a;background:#f0fdf4}
+.dy-gbox .mt{font-weight:800;font-size:14.5px}.dy-gbox .ms{font-size:12px;color:var(--muted);margin-bottom:6px}
+.graph-heading{display:block;min-width:0;max-width:100%}.graph-level{display:inline-block;max-width:100%;white-space:normal;line-height:1.35;vertical-align:top}.graph-title{display:block;margin:5px 0 0!important;line-height:1.3;overflow-wrap:anywhere}.gn.cache{background:#fef2f2;border:1.8px solid #dc2626}.gn.cache u{background:#dc2626!important}.gn.cache b{color:#991b1b}.gn.cache .sh{color:#b91c1c}.gn.cache.expanded{background:#fef2f2;border-color:#dc2626;box-shadow:0 0 0 2.5px rgba(220,38,38,.22)}.gn.external{background:#fff7ed;border:1.5px dashed #d97706}.gn.external u{background:#d97706!important}.ge.generation{stroke:#d97706;stroke-dasharray:6 4}.ge.input{stroke:#64748b;stroke-dasharray:4 3}
+.gscroll{overflow:hidden;max-width:100%;width:100%}
+.gr{position:relative}.gr svg{position:absolute;left:0;top:0;pointer-events:none}
+.ddr-timeline-card{margin-top:14px;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:linear-gradient(180deg,#fff,#f8fbff);box-shadow:0 5px 18px rgba(15,23,42,.05)}
+.ddr-timeline-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.ddr-timeline-head h3{margin:0 0 4px;font-size:19px}.ddr-timeline-head p{margin:0;color:#64748b;font-size:13px;max-width:900px}
+.ddr-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.ddr-kpi{padding:10px 12px;border:1px solid #dbe3ee;border-radius:10px;background:#fff;min-width:0}.ddr-kpi small{display:block;color:#64748b;font-size:12px}.ddr-kpi b{display:block;font-size:21px;line-height:1.35;font-variant-numeric:tabular-nums}.ddr-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.ddr-controls button{border:1px solid #cbd5e1;border-radius:8px;padding:7px 11px;background:#fff;font-weight:700;color:#334155;cursor:pointer}.ddr-controls button.primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.ddr-controls label{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;color:#475569;font-size:13px}.ddr-controls input[type=range]{flex:1;min-width:100px}.ddr-controls #ddrStepLabel{font-weight:800;color:#1e293b;min-width:190px}.ddr-chart-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px;background:#fff}.ddr-chart-wrap svg{display:block;width:100%;min-width:760px;height:auto}.ddr-legend{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0;color:#475569;font-size:12px}.ddr-legend span{display:flex;align-items:center;gap:6px}.ddr-legend i{display:inline-block;width:22px;height:4px;border-radius:4px}.ddr-legend .weight{background:#2563eb}.ddr-legend .kv{background:#0d9488}.ddr-legend .total{background:#ea580c}.kv-detail-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.kv-detail-table th,.kv-detail-table td{padding:6px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap}.kv-detail-table th:first-child,.kv-detail-table td:first-child{text-align:left}.kv-detail-table th{background:#f8fafc;color:#475569}.kv-detail-table td:nth-child(2),.kv-detail-table td:nth-child(4){text-align:center}.kv-detail-scroll{overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:9px}.kv-detail-table thead{position:sticky;top:0;z-index:1}.ddr-note{margin:6px 0 0;color:#64748b;font-size:12px;line-height:1.6}
+@media(min-width:1800px){.ddr-timeline-card{padding:22px}.ddr-timeline-head h3{font-size:25px}.ddr-timeline-head p,.ddr-note{font-size:16px}.ddr-kpi b{font-size:28px}.ddr-kpi small,.ddr-controls,.ddr-legend{font-size:15px}.ddr-chart-wrap svg{min-width:1000px}}
+@media(max-width:760px){.ddr-kpis{grid-template-columns:1fr}.ddr-controls #ddrStepLabel{width:100%}}
+.ge{fill:none;stroke:#2563eb;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.ge.cache{stroke:#dc2626;stroke-width:3.2}.ge.k{stroke:#7c3aed;stroke-width:3.2}.ge.cacheflow{stroke:#0891b2;stroke-width:3.4}.ge.kvshare{stroke:#7c3aed;stroke-width:4;stroke-dasharray:0}.ge.v{stroke:#0891b2;stroke-width:2.8}.ge.gate{stroke:#ea580c;stroke-width:2.8;stroke-dasharray:7 4}.ge.res{stroke-dasharray:5 4;stroke:#94a3b8;stroke-width:2.1}.ge.index{stroke:#7c3aed;stroke-width:2.6}.ge.score{stroke:#d97706;stroke-width:2.6;stroke-dasharray:5 3}.ge.weight{stroke:#2563eb;stroke-width:2.6}.ge.routed{stroke:#7c3aed;stroke-width:2.6}.ge.shared{stroke:#0d9488;stroke-width:2.6}
+.gband{position:absolute;border:1.5px dashed #c7d2fe;border-radius:14px;background:rgba(238,242,255,.45)}
+.gband span{position:absolute;right:14px;top:-9px;background:#eef2ff;border:1px solid #c7d2fe;color:#4338ca;font-size:11px;font-weight:700;border-radius:6px;padding:0 7px}
+.gn{position:absolute;border:1.5px solid #cbd5e1;border-radius:9px;background:#fff;display:flex;flex-direction:column;justify-content:center;padding:3px 10px 3px 14px;overflow:hidden;box-sizing:border-box}
+.gn u{position:absolute;left:0;top:0;bottom:0;width:6px}
+.gn b{font-size:12px;line-height:1.25;color:#172033;display:flex;align-items:center;gap:4px}
+.gn .subdesc{font-size:10px;color:#64748b;line-height:1.2;margin-top:1px}
+.gn .sh{font-size:10.5px;color:#0f766e;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;margin-top:1px}
+.gn.data{background:#f1f5f9;border-style:solid;border-color:#cbd5e1}.gn.data .sh{color:#475569}
+.gn.model-only{padding-left:12px;border-color:#c4b5fd}.gn.model-only u{background:#7c3aed!important}
+.gn.model-only.data u{background:#94a3b8!important}
+.gn.expandable{cursor:pointer;transition:box-shadow .15s,border-color .15s,transform .1s}
+.gn.expandable:hover{border-color:#7c3aed;box-shadow:0 3px 10px rgba(124,58,237,.16)}
+.gn.expanded{border-color:#7c3aed;box-shadow:0 0 0 2.5px rgba(124,58,237,.25);background:#faf5ff}
+.exp-badge{font-size:9.5px;font-weight:800;color:#6d28d9;background:#ede9fe;border-radius:4px;padding:0 4px;line-height:1.35;white-space:nowrap}
+.gn.op-clickable{cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.gn.op-clickable:hover{border-color:#2563eb;box-shadow:0 3px 10px rgba(37,99,235,.14)}
+
+.op-inline-drawer{margin-top:14px;border:2px solid #8b5cf6;background:linear-gradient(180deg,#faf5ff 0%,#ffffff 100%);border-radius:14px;padding:15px;box-shadow:0 10px 26px rgba(124,58,237,.12)}
+.op-drawer-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:10px;border-bottom:1px dashed #c4b5fd}
+.op-drawer-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.op-drawer-title b{font-size:15px;color:#4c1d95}
+.op-close-btn{border:1px solid #c4b5fd;background:#fff;color:#5b21b6;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.op-close-btn:hover{background:#ede9fe}
+.op-drawer-note{margin-top:8px;font-size:12.5px;color:#4c1d95;background:#f3e8ff;border-left:3.5px solid #7c3aed;border-radius:8px;padding:8px 12px}
+.op-math{margin-top:8px;padding:10px 12px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:9px;color:#1e3a8a;font-size:13px}
+.op-math code{font-size:12px;color:#1e40af;white-space:normal}
+.op-note{margin-top:8px;padding:9px 12px;border:1px dashed #cbd5e1;border-radius:9px;background:#f8fafc;font-size:12px;color:#475569}
+
+/* Step 4 全算子执行与 Tile 计算器样式 */
+.op-exec-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;padding:9px 11px;background:#f8fafc;border:1px solid var(--line);border-radius:10px}
+.op-exec-bar>span{font-size:12px;font-weight:800;color:#334155;margin-right:4px}
+.op-pill{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:#334155;transition:.12s}
+.op-pill:hover{border-color:#93c5fd;color:#1d4ed8}
+.op-pill.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+
+.tile-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin:10px 0}
+.tile-kpi{border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px;padding:9px 12px}
+.tile-kpi small{display:block;font-size:11px;color:#1e40af;font-weight:700}
+.tile-kpi b{display:block;font-size:14.5px;color:#0f172a;margin:2px 0;font-variant-numeric:tabular-nums}
+.tile-kpi span{display:block;font-size:11.5px;color:#475569}
+
+.fa-card{border:1px solid #dbe3ee;border-radius:10px;background:#fbfdff;padding:11px;min-width:0}
+.fa-card h3{font-size:13.5px;margin:0 0 6px}
+.fa-section-note{font-size:11.5px;color:#475569;line-height:1.5;margin:5px 0 8px}
+.head-map-note{border:1px solid #c4b5fd;border-radius:8px;background:#f8f5ff;padding:8px 11px;margin:8px 0;font-size:12px;color:#5b21b6}
+.slice-not-applicable{border:1px dashed #cbd5e1;background:#f8fafc;margin-top:9px}
+.slice-not-applicable p{font-size:12px;color:#64748b;line-height:1.5;margin:2px 0}
+
+.timeline-scroll{overflow-x:auto;padding-bottom:4px}
+.timeline{display:grid;gap:3px;align-items:stretch}
+.tl-head,.tl-label,.tl-cell,.tl-bar{min-height:30px;border-radius:5px}
+.tl-head{font-size:10px;color:#64748b;text-align:center;background:#f1f5f9;padding:5px 0;font-variant-numeric:tabular-nums}
+.tl-label{font-size:11px;font-weight:700;color:#334155;display:flex;align-items:center;padding:4px 7px;background:#f8fafc;border:1px solid #e2e8f0}
+.tl-cell{background:#f8fafc;border:1px solid #f1f5f9}
+.tl-bar{z-index:1;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10.5px;font-weight:700;white-space:nowrap;padding:2px 5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tl-bar.dma{background:#ea580c}.tl-bar.store{background:#0891b2}.tl-bar.corecompute{background:#0f766e}
+.tl-bar.mdma{background:#475569}.tl-bar.tae{background:#7c3aed}.tl-bar.vae{background:#2563eb}
+.tl-bar.unused{background:#e2e8f0;color:#64748b;border:1px dashed #cbd5e1}
+.tl-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:#475569;margin:6px 0}
+.tl-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.exec-overlap{margin:9px 0;padding:9px 12px;border-radius:9px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12.5px}
+.fa-warning{background:#fffbeb;border:1px solid #fcd34d;color:#854d0e;padding:9px 12px;border-radius:9px;font-size:12px;margin:8px 0}
+.parallel-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:9px}
+.parallel-summary div{border:1px solid #dbe3ee;border-radius:8px;padding:9px;background:#f8fafc;font-size:12px}
+
+/* 全局负载输入 */
+#step4 input,#step4 select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%;background:#fff}
+.dy-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:10px 0}
+.dy-form label{font-size:12px;color:#475569;font-weight:600;display:grid;gap:4px}
+.dy-form .chipf{background:#f5f3ff;border:1px dashed #a78bfa;border-radius:10px;padding:7px 9px}
+
+/* 审核 / 核验表 */
+.audit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0}
+.audit-card{border:1px solid #dbe3ee;border-radius:10px;padding:11px;background:#fff;min-width:0}
+.audit-card h3{font-size:13px;margin:0 0 7px}.audit-card ul{margin:0;padding-left:17px;font-size:11.5px;color:#475569}.audit-card li{margin:4px 0}
+.audit-fact{border-top:3px solid #2563eb}.audit-map{border-top:3px solid #0d9488}.audit-open{border-top:3px solid #d97706}
+.audit-table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px}
+.audit-table th,.audit-table td{border-bottom:1px solid #e2e8f0;padding:7px 8px;text-align:left;vertical-align:top}
+.audit-table th{background:#f8fafc;color:#475569;white-space:nowrap}
+.audit-status{display:inline-block;border-radius:5px;padding:1px 6px;background:#ecfdf5;color:#166534;font-size:10px;font-weight:800}
+.audit-status.assume{background:#fff7ed;color:#9a3412}.audit-status.check{background:#eff6ff;color:#1d4ed8}
+@media(max-width:850px){.audit-grid{grid-template-columns:1fr}}
+
+.gt-row{display:grid;grid-template-columns:185px 1fr;gap:6px;margin-top:4px;align-items:stretch}
+.gt-track{position:relative;height:30px;background:#f8fafc;border:1px solid #eef2f7;border-radius:5px}
+.gt-track .tl-bar{position:absolute;top:0;bottom:0;min-height:0;border-radius:4px;font-size:10px;box-shadow:0 0 0 1px #fff inset}
+
+.dy-view-note{margin:6px 2px 10px;color:#475569;font-size:12px}.dy-view-tabs,.stage-tabs,.exec-stage-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.dy-view-tabs button,.stage-tabs button,.exec-stage-tabs button{border:1px solid var(--line);background:#f8fafc;color:#334155;border-radius:8px;padding:7px 12px;font-weight:800;cursor:pointer}
+.dy-view-tabs button.active,.stage-tabs button.active,.exec-stage-tabs button.active{background:#dbeafe;border-color:#60a5fa;color:#1d4ed8}
+.stage-info{border:1px solid var(--line);border-radius:10px;background:#f8fafc;padding:10px 12px;margin:7px 0 12px}
+.stage-info p{margin:8px 0 0;color:#475569;font-size:12px}
+.stage-metrics{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.stage-metrics span{display:inline-flex;gap:6px;align-items:center;background:#fff;border:1px solid #dbe3ee;border-radius:7px;padding:5px 8px;font-size:11px}
+.stage-metrics code{font-size:11px}
+.exec-stage-tabs{align-items:center}
+.exec-stage-tabs .group-label{font-size:11px;font-weight:900;color:#64748b;margin-left:5px}
+
+
+.compact-gantt{overflow-x:auto;border:1px solid #e2e8f0;border-radius:9px;padding:8px;min-width:0}
+.cg-row{display:grid;grid-template-columns:170px minmax(620px,1fr);gap:8px;align-items:center;min-height:30px}
+.cg-label{font-size:11px;font-weight:800;color:#475569;white-space:nowrap}
+.cg-track{height:25px;position:relative;background:repeating-linear-gradient(to right,#f8fafc 0,#f8fafc calc(20% - 1px),#e2e8f0 calc(20% - 1px),#e2e8f0 20%);border-radius:5px;overflow:hidden}
+.cg-axis .cg-track{height:50px;background:#f8fafc;overflow:visible}
+.cg-ticks span{position:absolute;top:0;transform:translateX(-50%);font-size:9px;color:#64748b;white-space:nowrap}
+.cg-head{position:absolute;top:18px;bottom:0;border-left:1px solid #cbd5e1;padding:2px 4px;overflow:hidden;text-align:center;background:#eef2ff}
+.cg-head b{display:block;font-size:10px;line-height:1.15;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg-head.repeat{background:#f5f3ff;border:2px dashed #7c3aed;border-bottom:0;border-radius:7px 7px 0 0}
+.cg-repeat-outline{position:absolute;top:1px;bottom:1px;border-left:2px dashed #7c3aed;border-right:2px dashed #7c3aed;border-radius:5px;background:rgba(124,58,237,.035);z-index:0;pointer-events:none}
+.cg-head small{font-size:9px;color:#64748b}
+.cg-cell{position:absolute;inset:0;pointer-events:none}
+.cg-bar{position:absolute;top:4px;height:17px;border-radius:4px;color:white;font-size:9px;font-weight:800;line-height:17px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:1px}
+.cg-bar.dma{background:#ea580c}.cg-bar.mdma{background:#475569}.cg-bar.tae{background:#7c3aed}.cg-bar.vae{background:#2563eb}
+
+/* 100-inch 16:9 TV presentation profile (typically 1920×1080 CSS px or 4K scaled) */
+@media (min-width:1600px) and (min-height:850px){
+  body{font-size:17px;line-height:1.58}
+  header{padding:30px 36px 24px}
+  header h1{font-size:clamp(32px,2.2vw,42px)}
+  header p{max-width:1500px;font-size:17px}
+  .step-nav{padding:10px 24px}
+  .step-nav-inner{max-width:1840px;gap:9px}
+  .step-pill{font-size:15px;padding:8px 14px;gap:7px}
+  .step-pill b{font-size:13px;padding:1px 8px}
+  main{max-width:1840px;padding:0 28px 60px;gap:24px;margin:24px auto}
+  .panel{padding:28px;border-radius:20px}
+  .arch-head h2{font-size:28px}
+  .step-badge{font-size:15px;padding:4px 11px}
+  .muted{font-size:16px}
+  .tag{font-size:15px;padding:5px 13px}
+  .hw-svg-wrap{padding:16px}
+  .hw-legend{font-size:15px;gap:18px}
+  .dy-tbl{font-size:15px}
+  .dy-tbl th,.dy-tbl td{padding:10px 13px}
+  .dy-tbl code{font-size:14px}
+  .dy-gbox .mt{font-size:18px}.dy-gbox .ms{font-size:15px}
+  .dy-view-note,.dy-read,.fa-section-note,.op-drawer-note{font-size:15px}
+  .op-pill,.dy-modes button,.dy-ctl button,.dy-ctl select,.dy-view-tabs button,.stage-tabs button,.exec-stage-tabs button{font-size:15px;padding:9px 14px}
+  .dy-tl button{font-size:15px;padding:10px 7px}
+  .dy-tl button small{font-size:13px}
+  .tile-kpi small{font-size:14px}.tile-kpi b{font-size:19px}.tile-kpi span{font-size:14px}
+  .fa-card{padding:16px}.fa-card h3{font-size:18px}
+  .tl-head{font-size:13px}.tl-label{font-size:14px}.tl-bar{font-size:13px;min-height:36px}
+  .audit-table{font-size:14px}.audit-table th,.audit-table td{padding:10px 12px}
+  .audit-status{font-size:12px;padding:2px 8px}
+  .dy-form label{font-size:14px}
+  .eval-card b{font-size:16px}.eval-card span{font-size:14px}
+  .cg-label{font-size:13px}.cg-ticks span{font-size:12px}
+}
+
+
+/* v23: scenario-separated tile pipeline + SRAM lifetime overlay */
+.topo-exec-panel{margin:16px 0 8px;padding:14px;border:1px solid var(--line,#dbe2ea);border-radius:14px;background:var(--panel2,#f8fafc)}
+.topo-exec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.topo-exec-head b{font-size:16px}.topo-exec-sub,.topo-exec-foot{font-size:12px;color:var(--muted,#64748b);line-height:1.55;margin-top:5px}
+.topo-exec-controls label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted,#64748b)}
+.topo-exec-controls select{padding:7px 10px;border:1px solid var(--line,#cbd5e1);border-radius:8px;background:var(--card,#fff);color:var(--text,#0f172a)}
+.topo-exec-summary{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.topo-exec-chip{padding:7px 10px;border:1px solid var(--line,#dbe2ea);border-radius:9px;background:var(--card,#fff);font-size:12px}
+.topo-exec-chip b{display:block;font-size:13px;color:var(--text,#0f172a);margin-bottom:2px}
+.topo-exec-scrub{display:flex;align-items:center;gap:8px;margin:8px 0 12px}
+.topo-exec-scrub input{flex:1;min-width:80px}
+.topo-exec-scrub button{border:1px solid var(--line,#cbd5e1);border-radius:7px;padding:6px 10px;background:var(--card,#fff);color:var(--text,#0f172a);cursor:pointer}
+.topo-exec-scrub span{font-size:12px;color:var(--muted,#64748b);min-width:92px;text-align:right}
+.topo-exec-timeline{display:grid;gap:7px;margin:10px 0 14px}
+.topo-exec-step{display:grid;grid-template-columns:34px minmax(150px,1fr) minmax(220px,2fr);gap:9px;align-items:center;padding:8px 10px;border:1px solid var(--line,#e2e8f0);border-radius:9px;background:var(--card,#fff);cursor:pointer}
+.topo-exec-step.active{outline:2px solid #2563eb;background:rgba(37,99,235,.055)}
+.topo-exec-step .num{font-weight:800;color:#2563eb}.topo-exec-step .name{font-weight:700;font-size:12px}.topo-exec-step .desc{font-size:11px;color:var(--muted,#64748b);line-height:1.45}
+.topo-tile-ids{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.topo-tile-id{display:inline-block;padding:3px 5px;border-radius:5px;background:#e0e7ff;color:#3730a3;font:10px ui-monospace,monospace}
+.topo-tile-id.up{background:#ccfbf1;color:#115e59}.topo-tile-id.router{background:#fef3c7;color:#92400e}.topo-tile-id.expert{background:#f3e8ff;color:#6b21a8}.topo-tile-id.mem{background:#e2e8f0;color:#334155}
+.topo-exec-memory{display:grid;grid-template-columns:1.1fr 1fr;gap:12px}
+.topo-mem-card{padding:11px;border:1px solid var(--line,#dbe2ea);border-radius:10px;background:var(--card,#fff);min-width:0}
+.topo-mem-title{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:7px}
+.topo-mem-title b{font-size:13px}.topo-mem-title span{font-size:11px;color:var(--muted,#64748b)}
+.topo-mem-bar{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:7px 0}
+.topo-mem-cell{aspect-ratio:1.45;border-radius:3px;background:#e2e8f0;border:1px solid rgba(100,116,139,.14);min-width:0}
+.topo-mem-cell.used{background:#60a5fa;border-color:#3b82f6}.topo-mem-cell.router{background:#fbbf24;border-color:#d97706}.topo-mem-cell.kv{background:#34d399;border-color:#059669}.topo-mem-cell.act{background:#a78bfa;border-color:#7c3aed}.topo-mem-cell.weight{background:#fb923c;border-color:#ea580c}.topo-mem-cell.scratch{background:#94a3b8;border-color:#64748b}
+.topo-mem-legend{display:flex;gap:9px;flex-wrap:wrap;font-size:10px;color:var(--muted,#64748b);margin:6px 0}
+.topo-mem-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+.topo-mem-slices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.topo-l0-slice{border:1px solid var(--line,#e2e8f0);border-radius:8px;padding:7px}
+.topo-l0-slice b{font-size:11px}.topo-l0-banks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px}
+.topo-l0-bank{padding:5px;border-radius:6px;background:var(--panel2,#f8fafc)}
+.topo-l0-bank small{display:block;font-size:10px;color:var(--muted,#64748b);margin-bottom:3px}
+.topo-l0-bank .topo-mem-bar{grid-template-columns:repeat(4,minmax(0,1fr))}
+.topo-mem-detail{font-size:11px;color:var(--muted,#64748b);line-height:1.5;margin-top:6px}
+@media(max-width:760px){.topo-exec-memory{grid-template-columns:1fr}.topo-exec-step{grid-template-columns:26px 1fr}.topo-exec-step .desc{grid-column:2}.topo-mem-slices{grid-template-columns:1fr}}
+
+
+/* v23 scenario-specific pipeline lanes */
+.topo-exec-pipeline{margin:10px 0 14px}.topo-pipe-card{border:1px solid var(--line,#dbe2ea);border-radius:10px;background:var(--card,#fff);padding:10px}.topo-pipe-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.topo-pipe-head b{font-size:13px}.topo-pipe-head span,.topo-pipe-note{font-size:10px;color:var(--muted,#64748b)}.topo-pipe-grid{display:grid;grid-template-columns:70px repeat(4,minmax(0,1fr));gap:4px}.topo-pipe-corner,.topo-pipe-colhead,.topo-pipe-lane,.topo-pipe-cell{padding:6px 5px;border-radius:5px;font-size:10px;min-width:0}.topo-pipe-colhead{background:#f1f5f9;text-align:center;font-weight:700}.topo-pipe-lane{font-weight:800;color:#334155;align-self:center}.topo-pipe-cell{background:#f8fafc;color:#94a3b8;border:1px dashed #e2e8f0;overflow-wrap:anywhere}.topo-pipe-cell.active{color:#0f172a;border-style:solid}.topo-pipe-cell.ldma.active{background:#ffedd5;border-color:#fb923c}.topo-pipe-cell.mdma.active{background:#e2e8f0;border-color:#64748b}.topo-pipe-cell.tae.active{background:#ede9fe;border-color:#8b5cf6}.topo-pipe-cell.vae.active{background:#dbeafe;border-color:#3b82f6}.topo-pipe-note{margin-top:8px;line-height:1.5}@media(max-width:640px){.topo-pipe-grid{grid-template-columns:48px repeat(4,minmax(0,1fr))}.topo-pipe-cell{font-size:9px;padding:4px 3px}}
+
+
+/* v25: three-axis exclusive execution-view selectors */
+.topo-exec-selectors{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end;margin-top:8px}
+.topo-exec-selector{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:4px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff)}
+.topo-exec-selector>span{font-size:11px;font-weight:800;color:var(--muted);padding:0 4px;white-space:nowrap}
+.topo-exec-selector button{border:1px solid transparent;border-radius:7px;background:transparent;padding:6px 9px;color:var(--text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.topo-exec-selector button.active{background:#eaf1ff;border-color:#8bb2ff;color:#1d4ed8}
+.topo-exec-selector button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+@media(max-width:760px){.topo-exec-selectors{justify-content:flex-start}.topo-exec-selector{width:100%}}
+
+/* v26: compact expandable Attention Br/Bc capacity rationale */
+.attn-capacity-disclosure{margin:14px 0 4px 18px;border:1px solid var(--line,#dbe2ea);border-radius:10px;background:var(--surface,#fff);overflow:hidden}
+.attn-capacity-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border:0;background:#f8fafc;color:var(--text,#1e293b);text-align:left;cursor:pointer;font:inherit}
+.attn-capacity-toggle:hover{background:#eff6ff}
+.attn-capacity-toggle:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
+.attn-capacity-toggle span:first-child{display:flex;flex-direction:column;gap:2px}
+.attn-capacity-toggle small{font-size:11px;color:var(--muted,#64748b);font-weight:500}
+.attn-capacity-chevron{font-size:20px;font-weight:700;color:#2563eb;transition:transform .18s ease}
+.attn-capacity-toggle[aria-expanded="true"] .attn-capacity-chevron{transform:rotate(45deg)}
+.attn-capacity-panel{border-top:1px solid var(--line,#dbe2ea);background:#fff}
+.attn-capacity-indent{margin:12px 14px 14px 24px;padding:0 0 0 14px;border-left:3px solid #93c5fd}
+.attn-capacity-lead{font-size:13px;line-height:1.55;margin-bottom:10px}
+.attn-capacity-lead b{display:block;color:#1d4ed8;margin-bottom:3px}
+.attn-capacity-formulas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.attn-capacity-formulas>div{border:1px solid #dbe3ee;border-radius:8px;padding:9px 10px;background:#f8fafc;min-width:0}
+.attn-capacity-formulas b,.attn-capacity-formulas small{display:block}
+.attn-capacity-formulas code{display:block;margin:4px 0;font-size:12px;white-space:normal;overflow-wrap:anywhere;color:#172554}
+.attn-capacity-formulas small{font-size:10px;color:#64748b}
+.attn-capacity-result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px 0}
+.attn-capacity-result>div{padding:9px 10px;border-radius:8px;background:#eef4ff;border:1px solid #d5e3fb;min-width:0}
+.attn-capacity-result b,.attn-capacity-result strong,.attn-capacity-result small{display:block}
+.attn-capacity-result strong{font-size:18px;color:#1d4ed8;line-height:1.3;margin:3px 0}
+.attn-capacity-result small{font-size:10px;color:#475569}
+.attn-capacity-table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+.attn-capacity-table th,.attn-capacity-table td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left}
+.attn-capacity-table th{background:#f1f5f9}
+.attn-capacity-table tr.preferred td{background:#e8f5ee;color:#166534;font-weight:700}
+.attn-capacity-reason,.attn-capacity-caveat,.attn-capacity-note{font-size:11px;line-height:1.55;margin:8px 0}
+.attn-capacity-caveat{padding:8px 10px;border-left:3px solid #d97706;background:#fff7ed;border-radius:4px}
+.attn-capacity-note{color:#64748b}
+@media(max-width:760px){.attn-capacity-formulas{grid-template-columns:1fr}.attn-capacity-result{grid-template-columns:1fr}.attn-capacity-disclosure{margin-left:0}.attn-capacity-indent{margin-left:12px}}
+
+
+.attn-capacity-subhead{font-size:13px;font-weight:800;margin:14px 0 6px;color:#1e3a8a}
+.attn-capacity-detail{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0 10px}
+.attn-capacity-detail th,.attn-capacity-detail td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;vertical-align:top;white-space:normal}
+.attn-capacity-detail th{background:#f1f5f9;width:19%}
+.attn-capacity-detail code{font-size:10px;overflow-wrap:anywhere}
+.attn-util-box{margin:12px 0;padding:11px 12px;border:1px solid #cbdcf5;border-radius:9px;background:#f5f9ff}
+.attn-util-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.attn-util-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0}
+.attn-util-metric{background:#fff;border:1px solid #dce6f4;border-radius:7px;padding:8px;min-width:0}
+.attn-util-metric small,.attn-util-metric b{display:block}
+.attn-util-metric small{font-size:10px;color:#64748b}
+.attn-util-metric b{font-size:17px;color:#1d4ed8;line-height:1.35}
+.attn-util-bar{height:9px;border-radius:10px;background:#e2e8f0;overflow:hidden;margin:7px 0}
+.attn-util-bar>i{display:block;height:100%;background:#2563eb;width:0}
+.attn-util-note{font-size:10px;color:#64748b;line-height:1.5;margin:6px 0}
+@media(max-width:760px){.attn-util-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.attn-capacity-detail{font-size:10px}}
+
+
+.attn-pipeline-section{margin-top:18px;border-top:1px solid var(--line,#dbe3ee);padding-top:14px}.attn-pipeline-card{border:1px solid var(--line,#dbe3ee);border-radius:12px;padding:12px;margin:12px 0;background:var(--card,#fff)}.attn-pipeline-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.attn-zoom{display:flex;gap:6px}.attn-zoom button{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer;color:#334155}.attn-svg-viewport{width:100%;overflow:auto;border:1px solid #e2e8f0;border-radius:9px;background:#fbfdff;max-height:560px}.attn-svg-viewport svg{display:block;width:100%;height:auto;transform-origin:top left;min-width:900px}.attn-svg-viewport svg text{font-family:inherit}.attn-svg-viewport svg .lane{fill:#f8fafc;stroke:#dbe4ef}.attn-svg-viewport svg .task{stroke-width:1.2;rx:6}.attn-svg-viewport svg .task-label{font-size:12px;font-weight:700;fill:#172554}.attn-svg-viewport svg .sub-label{font-size:10px;fill:#475569}.attn-svg-viewport svg .axis{font-size:11px;fill:#64748b}.attn-util-metric small{display:block}
+
+
+/* V30 · Q Projection 两级 Weight Tile / Ping-Pong / 实时周期模型 */
+.qproj-card{border:1px solid #bfdbfe;border-radius:13px;background:linear-gradient(180deg,#f8fbff,#fff);padding:14px;margin:12px 0 16px}
+.qproj-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.qproj-head h3{margin:0 0 4px;font-size:17px;color:#1e3a8a}
+.qproj-note{margin:5px 0;color:#475569;font-size:12.5px;line-height:1.65}
+.qproj-table-wrap{overflow-x:auto;border:1px solid #dbeafe;border-radius:9px;background:#fff;margin:10px 0}
+.qproj-table{width:100%;min-width:1080px;border-collapse:collapse;font-size:12px}
+.qproj-table th,.qproj-table td{padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+.qproj-table th{background:#eff6ff;color:#1e40af;font-weight:800;white-space:nowrap}
+.qproj-table td b{font-variant-numeric:tabular-nums;color:#0f172a}
+.qproj-table tr:last-child td{border-bottom:0}
+.qproj-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin:11px 0}
+.qproj-kpi{border:1px solid #dbeafe;border-radius:10px;background:#fff;padding:9px 11px;min-width:0}
+.qproj-kpi small{display:block;color:#64748b;font-size:11px;font-weight:700}
+.qproj-kpi b{display:block;font-size:18px;color:#0f172a;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.qproj-kpi span{display:block;color:#64748b;font-size:10.5px;line-height:1.45}
+.qproj-result{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:10px 12px;margin:8px 0}
+.qproj-result strong{font-size:20px;color:#166534;font-variant-numeric:tabular-nums}
+.qproj-bar{height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:7px 0}
+.qproj-bar i{display:block;height:100%;background:linear-gradient(90deg,#0d9488,#16a34a);border-radius:99px}
+.qproj-subgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:9px 0}
+.qproj-sub{padding:9px 11px;border:1px solid #e2e8f0;border-radius:9px;background:#fff}
+.qproj-sub b{display:block;font-size:12px;color:#334155}
+.qproj-sub code{display:block;margin-top:3px;font-size:12px;color:#1d4ed8;white-space:normal}
+.qproj-caveat{border-left:3px solid #d97706;background:#fffbeb;border-radius:7px;padding:8px 11px;margin-top:9px;color:#78350f;font-size:12px;line-height:1.6}
+.qproj-tag{display:inline-block;border-radius:99px;background:#dbeafe;color:#1e40af;font-size:11px;font-weight:800;padding:3px 8px}
+@media(max-width:760px){.qproj-card{padding:10px}.qproj-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.qproj-kpi b{font-size:16px}}
+
+
+/* V31 · Q Projection Cross-Tile 并行时序图（Core 与 Slice 分离） */
+.qproj-tl-section{margin-top:14px;border-top:1px dashed #93c5fd;padding-top:12px}
+.qproj-tl-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:8px 0}
+.qproj-tl-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.qproj-tl-tabs button,.qproj-tl-zoom button{border:1px solid #bfdbfe;background:#fff;color:#1e3a8a;border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:.12s}
+.qproj-tl-tabs button:hover,.qproj-tl-zoom button:hover{background:#eff6ff;border-color:#60a5fa}
+.qproj-tl-tabs button.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.qproj-tl-zoom{display:flex;gap:5px;align-items:center}
+.qproj-tl-card{border:1px solid #cbdcf5;border-radius:11px;background:#fff;padding:12px;margin:10px 0;box-shadow:0 3px 12px rgba(30,58,138,.04)}
+.qproj-tl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.qproj-tl-head b{font-size:14px;color:#0f172a}
+.qproj-tl-viewport{width:100%;overflow:auto;border:1px solid #e2e8f0;border-radius:9px;background:#fbfdff;max-height:540px}
+.qproj-tl-viewport svg{display:block;width:100%;min-width:1040px;height:auto;transform-origin:top left}
+.qproj-tl-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:#475569;margin:6px 0}
+.qproj-tl-legend span{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.qproj-tl-legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.qproj-tl-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}
+.qproj-tl-kpi{border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:8px 10px;font-size:12px}
+.qproj-tl-kpi b{display:block;color:#1e3a8a;font-size:13px}
+
+/* final: 执行约束与 Sub-Tile 核验 */
+.exec-rules{border:1px solid #bfdbfe;border-left:4px solid #2563eb;background:#eff6ff;border-radius:9px;padding:10px 14px;margin:10px 0;font-size:12.5px;line-height:1.7;color:#1e293b}
+.exec-rules ol{margin:6px 0 0;padding-left:20px}.exec-rules li{margin:3px 0}
+.exec-rules code,.fa-card td code{background:#e0e7ff;border-radius:4px;padding:0 4px}
+.subtile-ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 8px;font-size:12px;color:#475569}
+.subtile-ctrl select{width:auto!important;padding:4px 8px!important}
+.ok-mark{color:#047857;font-weight:800}
+
+</style>
+</head>
+<body>
+<header>
+<h1>MiniCPM5-15B-A2.5B 模型架构与算子拓扑</h1>
+<p>对照 Hugging Face <code>openbmb/MiniCPM5-15B-A2.5B</code>，仅展示模型本身的层级结构、算子拓扑、张量形状与 Prefill / Decode 数据流；不包含硬件单元、资源参数或算子映射信息。</p>
+</header>
+<nav aria-label="章节导航" class="step-nav">
+<div class="step-nav-inner">
+
+<a class="step-pill" href="#step2"><b>02</b> 模型架构与数据流</a>
+<a class="step-pill" href="#step3"><b>03</b> 模型算子拓扑</a>
+
+</div>
+
+</nav>
+<main>
+<!-- ==================== STEP 1：自研 NPU 架构 ==================== -->
+
+<!-- ==================== STEP 2：模型架构与数据流 ==================== -->
+<section class="panel" id="step2">
+<div class="arch-head">
+<div>
+<h2><span class="step-badge">02</span> MiniCPM5-15B-A2.5B 模型架构与数据流（双层嵌套循环 + MoE 核心分支）</h2>
+<div class="muted">分别展示 <b>Prefill（整段 Prompt）</b> 与 <b>Decode（逐 Token）</b> 的模型前向数据流。逻辑数据流按 Layer 0 Dense → Layer 1 MoE 代表结构展示；Layer 2–27 与 Layer 1 算子结构同构、参数独立，因此不重复展开。图中保留每层 KV Cache 的读写依赖，不将生成采样与外部控制流程纳入模型拓扑。</div>
+</div>
+<span class="tag">Model Dataflow · MoE Core</span>
+</div>
+<div aria-label="选择推理阶段" class="dy-view-tabs" id="dyViewTabs" role="group">
+<button class="active" data-view="prefill" type="button">Prefill · Prompt 批量处理</button>
+<button data-view="decode" type="button">Decode · 单 Token 生成</button>
+</div>
+<div class="dy-bar" style="margin-top:6px">
+<div class="dy-modes"><span>模型边界：仅展示模型网络算子、张量流与逐层 KV Cache；logits 之后的采样、生成采样与外部控制流程不属于模型算子 DAG。</span></div>
+<div class="dy-ctl">
+<button id="dyPrev">← 前一环节</button>
+<button class="primary" id="dyNext">后一环节 →</button>
+<button id="dyPlay">⏸ 暂停</button>
+<label>速度 <select id="dySpeed"><option value="0.5">0.5×</option><option selected="" value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label><input checked="" id="dyLoop" type="checkbox"/> 自动循环</label>
+</div>
+</div>
+<div class="dy-tl" id="dyTl"></div>
+<input aria-label="数据流环节进度" class="dy-scrub" id="dyScrub" max="0" min="0" step="1" type="range" value="0"/>
+<div class="dy-stage" id="dyStage">
+<svg aria-label="MiniCPM5-15B-A2.5B 模型架构与双层循环数据流图" id="dySvg" role="img" viewbox="0 0 1160 560"></svg>
+</div>
+<div class="hw-legend" style="margin-top:8px">
+<span><i style="background:#2563eb"></i>主干激活张量流 <code>Prefill [S,2048] / Decode S=1 [1,2048]</code></span>
+<span><i style="background:#7c3aed"></i>Router / Top-16 Routed Expert 分支（紫）</span>
+<span><i style="background:#16a34a"></i>Shared Expert 分支（绿）</span>
+<span><i style="background:#dc2626"></i>KV Cache 读写依赖（红色虚线）</span>
+</div>
+<div class="dy-read" id="dyRead"></div>
+</section>
+<section class="panel" id="step3">
+<div class="arch-head">
+<div>
+<h2><span class="step-badge">03</span> 模型具体拓扑结构（Part A 稠密 1 层 + Part B 稀疏 27 层）</h2>
+<div class="muted">保留一套共享算子 DAG；通过 Prefill / Decode 阶段视图对照输入形状、Attention 矩阵、Router 批量和 KV Cache 行为，不重复维护两套算子拓扑。</div>
+</div>
+<span class="tag">Model Topology</span>
+</div>
+<div aria-live="polite" class="stage-view" id="topologyStagePanel"></div>
+<div id="step3Body"></div>
+</section>
+<!-- ==================== STEP 4：Tile 执行时序 ==================== -->
+
+
+</main>
+<script>
+(function(){
+const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fN=n=>Math.round(n).toLocaleString('en-US');
+const fF=n=>n>=1e12?(n/1e12).toFixed(2)+' TFLOP':n>=1e9?(n/1e9).toFixed(2)+' GFLOP':n>=1e6?(n/1e6).toFixed(2)+' MFLOP':fN(n)+' FLOP';
+const fB=n=>n>=1e12?(n/1e12).toFixed(2)+' TB':n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(2)+' MB':fN(n)+' B';
+const fT=s=>s>=1?s.toFixed(3)+' s':(s*1000).toFixed(1)+' ms';
+
+/* ---------- 模型固定超参（官方 config.json / 模型卡） ---------- */
+const M={
+  totalP:15e9, actP:2.5e9, hidden:2048, vocab:130560, layers:28,
+  qHeads:32, kvHeads:2, headDim:128,
+  experts:160, expertsPerTok:16, shared:1, expertInter:512, denseInter:8192,
+  maxCtx:524288
+};
+
+function readCfg(){
+  const num=(id,d)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:d;};
+  const S=Math.max(1,Math.min(M.maxCtx,Math.round(num('#cPrefillS',1024))));
+  const Sctx=Math.max(0,Math.round(num('#cDecodeCtx',1024)));
+  const precRaw=String($('#cPrec').value||'1,1').split(',').map(Number);
+  const prec=Number.isFinite(precRaw[0])?precRaw[0]:1;
+  const aB=Number.isFinite(precRaw[1])?precRaw[1]:(prec>=2?2:1);
+  const kvB=num('#cKv',1);
+  const cores=Math.max(1,Math.round(num('#cCores',1)));
+  const util=Math.max(1,Math.min(100,num('#cUtil',45)))/100;
+  const bw=Math.max(1,num('#cBw',128))*1e9;
+  const chunk=Math.min(S,Math.max(16,Math.round(num('#cChunk',128))));
+  const ddrCap=0;
+  const bf16r=Math.max(0.05,Math.min(1,num('#cBf16',0.25)));
+  return {S,Sctx,Sdec:1,prec,aB,kvB,cores,util,bw,chunk,ddrCap,bf16r};
+}
+
+/* ==================== Step 2 动态数据流（显式双层循环 + MoE 核心分支） ==================== */
+/* ==================== Step 2：Prefill / Decode 双数据流视图 ==================== */
+const DY_VIEWS={
+ prefill:{
+  label:'Prefill',caption:'Prefill：S 个 Prompt Token 批量计算；写入 28 层 KV；输出末位置 logits。',
+  note:'一次处理 S 个 Prompt Token。28 层主干对所有输入位置计算；内层按 l=1…27 依次执行 27 个不同 MoE Block，每层写入自己的 K/V。模型前向结束于 LM Head 输出 logits。',
+  nodes:[
+   {id:'p_in',cls:'in',x:18,y:232,w:145,h:72,t:'① Prompt Token IDs',s:'[S]'},
+   {id:'p_emb',cls:'logic',x:205,y:232,w:160,h:72,t:'② Token Embedding',s:'[S, 2048]'},
+   {id:'p_a',cls:'core',x:420,y:65,w:220,h:82,t:'③ Layer 0 · Dense',s:'Gated GQA → Dense MLP 8192'},
+   {id:'p_b',cls:'core',x:420,y:205,w:500,h:205,t:'④ Layer 1 · GQA + MoE',s:'代表性 MoE Block（Layer 2–27 同构）'},
+   {id:'p_ffn',cls:'subnode logic',x:445,y:280,w:95,h:56,t:'FFN Input',s:'[S,2048]'},
+   {id:'p_router',cls:'subnode sched',x:565,y:280,w:110,h:56,t:'Router',s:'Top-16 IDs + weights'},
+   {id:'p_routed',cls:'subnode core',x:700,y:245,w:110,h:56,t:'Routed ×16',s:'Weighted MLP'},
+   {id:'p_shared',cls:'subnode logic',x:700,y:325,w:110,h:56,t:'Shared ×1',s:'All tokens'},
+   {id:'p_add',cls:'subnode out',x:835,y:285,w:70,h:56,t:'Merge',s:'R + S'},
+   {id:'p_kv',cls:'sched cache',x:690,y:440,w:220,h:70,t:'Per-layer KV Cache Write',s:'每层 Attention 生成后写入本层 K/V'},
+   {id:'p_norm',cls:'model',x:940,y:65,w:190,h:72,t:'⑤ Final RMSNorm',s:'[S,2048]'},
+   {id:'p_lm',cls:'model',x:940,y:175,w:190,h:72,t:'⑥ LM Head Linear',s:'logits [S,130560]'}
+  ],
+  edges:[
+   {id:'p_e1',d:'M163 268 H205',c:'#2563eb',lbl:'S tokens'},
+   {id:'p_e2',d:'M365 268 H375 V106 H420',c:'#2563eb',lbl:'X₀ [S,2048]'},
+   {id:'p_e3',d:'M530 147 V205',c:'#2563eb',lbl:'X₁ [S,2048]'},
+   {id:'p_e4',d:'M920 310 H930 V101 H940',c:'#2563eb',lbl:'X₂₈ [S,2048]'},
+   {id:'p_e5',d:'M1035 137 V175',c:'#2563eb',lbl:'H_final [S,2048]'},
+   {id:'p_m1',d:'M540 308 H565',c:'#7c3aed',lbl:'FFN input'},
+   {id:'p_m2',d:'M540 308 H550 V353 H700',c:'#16a34a',lbl:'Shared input'},
+   {id:'p_m2a',d:'M540 308 H548 V245 H700',c:'#7c3aed',lbl:'Token activations'},
+   {id:'p_m3',d:'M675 308 H688 V273 H700',c:'#7c3aed',lbl:'Expert IDs'},
+   {id:'p_m4',d:'M810 273 H822 V313 H835',c:'#7c3aed',lbl:'Weighted routed output'},
+   {id:'p_m5',d:'M810 353 H822 V329 H835',c:'#16a34a',lbl:'Shared output'},
+   {id:'p_k1',d:'M420 106 H400 V475 H690',c:'#dc2626',dash:1,lbl:'Layer 0 KV Cache 写入'},
+   {id:'p_k2',d:'M800 410 V440',c:'#dc2626',dash:1,lbl:'Layer 1（代表层）KV Cache 写入'}
+  ],
+  steps:[
+   {p:'① 输入',t:'Prompt Token IDs',nodes:['p_in'],e:['p_e1'],desc:'输入完整 Prompt，长度为 S。'},
+   {p:'② Embedding',t:'批量词嵌入',nodes:['p_in','p_emb'],e:['p_e1','p_e2'],desc:'查表得到 [S,2048] 激活张量。'},
+   {p:'③ Layer 0',t:'Dense Block',nodes:['p_a','p_kv'],e:['p_e2','p_e3','p_k1'],desc:'Layer 0 对 S 个位置执行 Gated GQA 与 Dense MLP；将本层 K/V 写入 Cache。'},
+   {p:'④ MoE',t:'Layer 1 代表性稀疏计算',nodes:['p_b','p_ffn','p_router','p_routed','p_shared','p_add','p_kv'],e:['p_e3','p_m1','p_m2','p_m2a','p_m3','p_m4','p_m5','p_k2'],desc:'这里展开 Layer 1 作为代表性 MoE Block；Layer 2–27 结构同构、参数独立，因此不重复绘制。该层对 S 个 Token 路由，Top-16 Routed Experts 与 Shared Expert 并行计算后汇聚。'},
+   {p:'⑤ Final Norm',t:'最终归一化',nodes:['p_norm'],e:['p_e4'],desc:'28 层完成后，完整序列输出执行 Final RMSNorm，得到 [S,2048]。'},
+   {p:'⑥ LM Head',t:'词表输出投影',nodes:['p_lm'],e:['p_e5'],desc:'LM Head 将 Hidden Size 2048 投影到词表维度 130560，输出 logits；后续采样不属于模型网络。'}
+  ]
+ },
+ decode:{
+  label:'Decode',caption:'Decode：每步输入 S=1 个新 Token；读取 S_ctx 个历史 KV 并追加当前 K/V，Attention 读取 S_ctx+1 个位置；模型前向输出当前 Token logits。',
+  note:'每步只输入 1 个新 Token。28 层依次执行；每层 Attention 读取本层 S_ctx 个历史 KV Cache，追加当前 K/V 后对 S_ctx+1 个位置执行当前 Query；MoE 只为当前 Token 选择 16 个 Routed Experts 与 1 个 Shared Expert。新 Token 进入下一步，形成自回归循环。',
+  nodes:[
+   {id:'d_in',cls:'in',x:18,y:232,w:145,h:72,t:'① Current Token',s:'S=1'},
+   {id:'d_emb',cls:'logic',x:205,y:232,w:160,h:72,t:'② Token Embedding',s:'[1, 2048]'},
+   {id:'d_a',cls:'core',x:420,y:65,w:220,h:82,t:'③ Layer 0 · Dense',s:'Gated GQA → Dense MLP 8192'},
+   {id:'d_b',cls:'core',x:420,y:205,w:500,h:205,t:'④ Layer 1 · GQA + MoE',s:'代表性 MoE Block（Layer 2–27 同构）'},
+   {id:'d_ffn',cls:'subnode logic',x:445,y:280,w:95,h:56,t:'FFN Input',s:'[1,2048]'},
+   {id:'d_router',cls:'subnode sched',x:565,y:280,w:110,h:56,t:'Router',s:'Top-16 IDs + weights'},
+   {id:'d_routed',cls:'subnode core',x:700,y:245,w:110,h:56,t:'Routed ×16',s:'Weighted MLP'},
+   {id:'d_shared',cls:'subnode logic',x:700,y:325,w:110,h:56,t:'Shared ×1',s:'Current token'},
+   {id:'d_add',cls:'subnode out',x:835,y:285,w:70,h:56,t:'Merge',s:'R + S'},
+   {id:'d_kv',cls:'sched cache',x:690,y:440,w:220,h:70,t:'KV Cache Read / Append',s:'历史 S_ctx 个 + 当前 1 个 K/V'},
+   {id:'d_norm',cls:'model',x:940,y:65,w:190,h:72,t:'⑤ Final RMSNorm',s:'[1,2048]'},
+   {id:'d_lm',cls:'model',x:940,y:175,w:190,h:72,t:'⑥ LM Head Linear',s:'logits [1,130560]'}
+  ],
+  edges:[
+   {id:'d_e1',d:'M163 268 H205',c:'#2563eb',lbl:'1 token'},
+   {id:'d_e2',d:'M365 268 H375 V106 H420',c:'#2563eb',lbl:'Xₜ [1,2048]'},
+   {id:'d_e3',d:'M530 147 V205',c:'#2563eb',lbl:'Xₜ⁽¹⁾ [1,2048]'},
+   {id:'d_e4',d:'M920 310 H930 V101 H940',c:'#2563eb',lbl:'Xₜ⁽²⁸⁾ [1,2048]'},
+   {id:'d_e5',d:'M1035 137 V175',c:'#2563eb',lbl:'H_final [1,2048]'},
+   {id:'d_m1',d:'M540 308 H565',c:'#7c3aed',lbl:'FFN input'},
+   {id:'d_m2',d:'M540 308 H550 V353 H700',c:'#16a34a',lbl:'Shared input'},
+   {id:'d_m2a',d:'M540 308 H548 V245 H700',c:'#7c3aed',lbl:'Current-token activation'},
+   {id:'d_m3',d:'M675 308 H688 V273 H700',c:'#7c3aed',lbl:'Expert IDs'},
+   {id:'d_m4',d:'M810 273 H822 V313 H835',c:'#7c3aed',lbl:'Weighted routed output'},
+   {id:'d_m5',d:'M810 353 H822 V329 H835',c:'#16a34a',lbl:'Shared output'},
+   {id:'d_k1',d:'M420 106 H400 V475 H690',c:'#dc2626',dash:1,bidirectional:1,lbl:'Layer 0 KV Cache Read / Append'},
+   {id:'d_k2',d:'M800 410 V440',c:'#dc2626',dash:1,bidirectional:1,lbl:'Layer 1（代表层）KV Cache Read / Append'},
+  ],
+  steps:[
+   {p:'① 输入',t:'当前 Token',nodes:['d_in'],e:['d_e1'],desc:'本步只输入一个新 Token，而不是重新输入完整历史序列。'},
+   {p:'② Embedding',t:'单 Token 词嵌入',nodes:['d_in','d_emb'],e:['d_e1','d_e2'],desc:'查表得到 [1,2048] 激活。'},
+   {p:'③ Layer 0',t:'Dense Block + KV',nodes:['d_a','d_kv'],e:['d_e2','d_e3','d_k1'],desc:'Layer 0 读取历史 Cache，追加当前 K/V，并完成当前 Query 的 Attention 与 Dense MLP。'},
+   {p:'④ MoE',t:'Layer 1 代表性单 Token 路由',nodes:['d_b','d_ffn','d_router','d_routed','d_shared','d_add','d_kv'],e:['d_e3','d_m1','d_m2','d_m2a','d_m3','d_m4','d_m5','d_k2'],desc:'这里展开 Layer 1 作为代表性 MoE Block；Layer 2–27 结构同构、参数独立，因此不重复绘制。Router 处理当前 1 个 Token，激活 16 个 Routed Experts 与 1 个 Shared Expert。'},
+   {p:'⑤ Final Norm',t:'最终归一化',nodes:['d_norm'],e:['d_e4'],desc:'28 层完成后，当前 Token 的 Hidden State 执行 Final RMSNorm，输出 [1,2048]。'},
+   {p:'⑥ LM Head',t:'词表输出投影',nodes:['d_lm'],e:['d_e5'],desc:'LM Head 将 [1,2048] 投影到词表维度，输出 logits [1,130560]；采样及下一步 Token 调度不属于模型网络。'}
+  ]
+ }
+};
+const dySvg=$('#dySvg'),dyTl=$('#dyTl'),dyRead=$('#dyRead'),dyScrub=$('#dyScrub');
+let dyView='prefill',dyCur=0,dyPlaying=!reduce,dyTimer=null,dySpeed=1,dyLoop=true;
+function svgEl(name,attrs){const el=document.createElementNS(NS,name);for(const k in attrs)el.setAttribute(k,attrs[k]);return el;}
+function renderDySvg(){
+ const view=DY_VIEWS[dyView];dySvg.innerHTML='';
+ const defs=svgEl('defs',{});
+ const markerColors=['#2563eb','#0d9488','#7c3aed','#16a34a','#dc2626'];
+ markerColors.forEach((col,i)=>{
+  const marker=svgEl('marker',{id:`dy-arr-${i}`,viewBox:'0 0 8 8',refX:'7',refY:'4',markerUnits:'userSpaceOnUse',markerWidth:'8',markerHeight:'8',orient:'auto-start-reverse'});
+  marker.appendChild(svgEl('path',{d:'M0 1L8 4L0 7z',fill:col}));defs.appendChild(marker);
+ });
+ dySvg.appendChild(defs);
+ const bg=svgEl('rect',{x:12,y:14,width:1136,height:518,rx:16,fill:'none',stroke:dyView==='prefill'?'#93c5fd':'#5eead4','stroke-width':1.6,'stroke-dasharray':'6 4'});
+ dySvg.appendChild(bg);
+ const cap=svgEl('text',{x:28,y:34,fill:dyView==='prefill'?'#1d4ed8':'#0f766e','font-size':'12','font-weight':'800'});
+ cap.textContent=view.caption;dySvg.appendChild(cap);
+ // Draw connectors first so node fills and labels remain unobstructed.
+ view.edges.forEach(e=>{
+  const color=e.c==='#2563eb'?0:e.c==='#0d9488'?1:e.c==='#16a34a'?3:e.c==='#dc2626'?4:2;
+  const attrs={class:'dy-path',d:e.d,style:`stroke:${e.c};${e.dash?'stroke-dasharray:5 4;':''}`,'marker-end':`url(#dy-arr-${color})`};
+  if(e.bidirectional)attrs['marker-start']=`url(#dy-arr-${color})`;
+  const p=svgEl('path',attrs);p.dataset.edge=e.id;p.dataset.loop=e.loop?'1':'0';
+  if(e.lbl)p.appendChild(svgEl('title',{})).textContent=e.lbl;
+  dySvg.appendChild(p);
+ });
+ view.nodes.forEach(n=>{
+  const g=svgEl('g',{class:`dy-node ${n.cls}`,'data-id':n.id,tabindex:'0',role:'group'});
+  g.appendChild(svgEl('rect',{x:n.x,y:n.y,width:n.w,height:n.h,rx:12}));
+  const t=svgEl('text',{class:'t',x:n.x+n.w/2,y:n.y+27,'text-anchor':'middle'});t.textContent=n.t;g.appendChild(t);
+  const st=svgEl('text',{class:'s',x:n.x+n.w/2,y:n.y+49,'text-anchor':'middle'});st.textContent=n.s;g.appendChild(st);
+  dySvg.appendChild(g);
+ });
+}
+
+function applyDy(){
+ const view=DY_VIEWS[dyView],step=view.steps[dyCur];
+ dySvg.querySelectorAll('.dy-node').forEach(g=>{
+  const on=step.nodes.includes(g.dataset.id);g.classList.toggle('on',on);g.classList.toggle('dim',!on);
+ });
+ dySvg.querySelectorAll('.dy-path').forEach(p=>{
+  const on=step.e.includes(p.dataset.edge);p.classList.toggle('on',on);p.style.opacity=on?'1':'0.5';
+ });
+ [...dyTl.children].forEach((b,i)=>{b.classList.toggle('active',i===dyCur);b.classList.toggle('done',i<dyCur);});
+ dyScrub.max=view.steps.length-1;dyScrub.value=dyCur;
+ const viewNote=$('#dyViewNote');if(viewNote)viewNote.textContent=view.note;
+ dyRead.innerHTML=`<span>阶段<b>${view.label}</b></span><span>当前环节<b>${step.p} · ${step.t}</b></span><span>说明<b>${step.desc}</b></span>`;
+}
+function goto(i){const n=DY_VIEWS[dyView].steps.length;dyCur=(i+n)%n;applyDy();}
+function restartTimer(){clearInterval(dyTimer);if(!dyPlaying)return;dyTimer=setInterval(()=>{if(dyCur===DY_VIEWS[dyView].steps.length-1&&!dyLoop){pauseDy();return;}goto(dyCur+1);},2200/dySpeed);}
+function pauseDy(){dyPlaying=false;clearInterval(dyTimer);$('#dyPlay').textContent='▶ 播放';}
+function playDy(){dyPlaying=true;$('#dyPlay').textContent='⏸ 暂停';restartTimer();}
+$('#dyPrev').addEventListener('click',()=>{goto(dyCur-1);restartTimer();});
+$('#dyNext').addEventListener('click',()=>{goto(dyCur+1);restartTimer();});
+$('#dyPlay').addEventListener('click',()=>dyPlaying?pauseDy():playDy());
+$('#dySpeed').addEventListener('change',e=>{dySpeed=+e.target.value;restartTimer();});
+$('#dyLoop').addEventListener('change',e=>{dyLoop=e.target.checked;});
+dyScrub.addEventListener('input',e=>{dyCur=+e.target.value;applyDy();});
+$('#dyViewTabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+ dyView=b.dataset.view;dyCur=0;$('#dyViewTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+ renderDySvg();renderTimeline();applyDy();restartTimer();
+}));
+function renderTimeline(){dyTl.innerHTML='';DY_VIEWS[dyView].steps.forEach((st,i)=>{
+ const b=document.createElement('button');b.type='button';b.innerHTML=`${st.p}<small>${st.t}</small>`;
+ b.addEventListener('click',()=>{dyCur=i;applyDy();restartTimer();});dyTl.appendChild(b);
+});}
+renderDySvg();renderTimeline();applyDy();restartTimer();
+
+/* ==================== Step 3 分层下钻式模型拓扑图（宏观28层 -> 模块子图 -> 底层OP公式） ==================== */
+function engTags(){return '';}
+
+// 分层拓扑树定义：每张图既有有向DAG连线，也支持点击节点继续向下钻取（drillDown）到子图，或直接查看底层OP公式
+const HIER_GRAPHS={
+  root:{
+    id:'root',
+    level:'L1 · 全模型宏观拓扑（28 层主干总览）',
+    title:'MiniCPM5-15B-A2.5B 端到端完整拓扑（15B 总参 / 2.5B 激活）',
+    sub:'展示模型前向：Input Token IDs → Embedding → Part A（Layer 0 Dense）→ Part B（Layers 1–27 Sparse MoE）→ Final RMSNorm → LM Head logits；右侧虚线节点为模型外部生成策略。点击带「🔍 展开子结构」的模块可继续向下分层钻取。',
+    w:1170, h:440,
+    nodes:[
+      {id:'r_in',   x:14,  y:78, w:118, h:68, op:'Input IDs', shp:'[S] (≤524,288)', data:1,
+       formula:'t = [t_0, t_1, …, t_{S-1}]，bos_token_id=0, eos_token_id∈{1,130073}, pad_token_id=1'},
+      {id:'r_emb',  x:156, y:78, w:146, h:68, op:'Token Embedding', shp:'[S, 2048]', drill:'io_sub',
+       formula:'X_0[m, :] = W_emb[t_m, :]，W_emb ∈ ℝ^{130560 × 2048}（tie_word_embeddings=false，与 LM Head 独立）'},
+      {id:'r_partA',x:334, y:68, w:196, h:88, op:'Part A: Layer 0 稠密层', shp:'1 层 · inter=8192', drill:'block_A',
+       formula:'X_1 = Block_0^{Dense}(X_0)，包含 RMSNorm#1 → Gated GQA → Res#1 → RMSNorm#2 → Dense MLP(8192) → Res#2'},
+      {id:'r_partB',x:566, y:56, w:228, h:112,op:'Part B: Layers 1–27 稀疏 MoE', shp:'27 层顺序堆叠 · 160选16+1共享', drill:'block_B',
+       formula:'X_{l+1} = Block_l^{MoE}(X_l), l=1…27；每层含 Gated GQA + MoE FFN（160 路由专家激活 16 + 1 共享专家，inter=512，scale=3.66）'},
+      {id:'r_norm', x:818, y:78, w:150, h:68, op:'Final RMSNorm', shp:'[S,2048]', drill:'io_sub',
+       formula:'H_final = RMSNorm_final(X_{28}) ∈ ℝ^{S×2048}；归一化后输出完整序列 Hidden States'},
+      {id:'r_lm', x:990, y:78, w:160, h:68, op:'LM Head Linear', shp:'logits [S,130560]', drill:'io_sub',
+       formula:'Z_logits = H_final W_lm^T，W_lm ∈ ℝ^{130560×2048} 且 W_lm 与 W_emb 不共享；如仅保留末位置 logits，则输出 [1,130560]'},
+      {id:'r_temp',x:990,y:176,w:160,h:68,op:'Temperature Scaling',shp:'logits / T',external:1,formula:'Z_T = Z_logits / T；T 为生成配置参数，不属于模型权重或 LM Head Linear'},
+      {id:'r_gen_softmax',x:990,y:266,w:160,h:68,op:'Softmax',shp:'P(token | context)',external:1,formula:'P_i = exp(Z_{T,i}) / Σ_j exp(Z_{T,j})；将缩放后的 logits 转为词表概率分布'},
+      {id:'r_sample',x:990,y:356,w:160,h:68,op:'Sampling',shp:'Next Token ID',external:1,formula:'依据生成策略从概率分布中选择下一个 Token；可受 Top-k / Top-p、随机种子等生成配置影响。此步骤位于模型前向之外。'}
+    ],
+    edges:[
+      {from:'r_in',    to:'r_emb',   dir:'h'},
+      {from:'r_emb',   to:'r_partA', dir:'h'},
+      {from:'r_partA', to:'r_partB', dir:'h'},
+      {from:'r_partB', to:'r_norm',  dir:'h'},
+      {from:'r_norm',  to:'r_lm',    dir:'h'},
+      {from:'r_lm',to:'r_temp',dir:'v',kind:'generation'},
+      {from:'r_temp',to:'r_gen_softmax',dir:'v',kind:'generation'},
+      {from:'r_gen_softmax',to:'r_sample',dir:'v',kind:'generation'},
+      // Part B 27 层循环回边
+      {path:'M760 168 V196 H600 V168', res:1, lbl:'Layers 1→27 顺序执行（各层参数独立）'}
+    ]
+  },
+
+  block_A:{
+    id:'block_A',
+    parent:'root',
+    level:'L2 · Part A 单层内部拓扑（Layer 0 · first_k_dense_replace=1）',
+    title:'Part A: Layer 0 稠密 Transformer Block 内部有向拓扑',
+    sub:'展示 Layer 0 完整 Pre-Norm 残差拓扑：点击「Gated GQA Attention」或「Dense MLP (8192)」可继续钻取至 L3 底层算子图！',
+    w:970, h:270,
+    nodes:[
+      {id:'ba_in',  x:16,  y:106, w:108, h:58, op:'Input X₀', shp:'[S, 2048]', data:1,
+       formula:'X_0 ∈ ℝ^{S × 2048}（来自 Token Embedding 输出）'},
+      {id:'ba_n1',  x:150, y:106, w:112, h:58, op:'RMSNorm #1', shp:'[S, 2048]',
+       formula:'Z^{(1)}_0 = (X_0 / √( (1/2048)Σ_{j=1}^{2048} X_{0,j}^2 + 10^{-6} )) ⊙ γ^{(1)}'},
+      {id:'ba_att', x:290, y:96,  w:156, h:78, op:'Gated GQA Attention', shp:'32Q / 2KV · d=128', drill:'gqa_sub',
+       formula:'Y_attn = GatedGQA(Z^{(1)}_0)，含 Q/K/V 投影、RoPE(θ=5e6)、Softmax(QKᵀ/√128)V ⊙ σ(Gate)、O 投影（点击展开 L3）'},
+      {id:'ba_r1',  x:476, y:106, w:96,  h:58, op:'残差加 #1', shp:'[S, 2048]',
+       formula:'H_0 = X_0 + Y_attn ∈ ℝ^{S × 2048}'},
+      {id:'ba_n2',  x:598, y:106, w:112, h:58, op:'RMSNorm #2', shp:'[S, 2048]',
+       formula:'Z^{(2)}_0 = (H_0 / √( (1/2048)Σ_{j=1}^{2048} H_{0,j}^2 + 10^{-6} )) ⊙ γ^{(2)}'},
+      {id:'ba_mlp', x:738, y:96,  w:152, h:78, op:'Dense MLP (inter=8,192; SiLU)', shp:'inter = 8,192', drill:'dense_ffn_sub',
+       formula:'Layer 0 的 Dense MLP；源码确认 Gate Linear 与 Up Linear 独立，执行 SiLU(Gate)⊙Up 后进入 Down Linear（点击展开 L3）'},
+      {id:'ba_r2',  x:896, y:106, w:64,  h:58, op:'Res#2', shp:'X₁',
+       formula:'X_1 = H_0 + Y_ffn ∈ ℝ^{S × 2048}（输出送入 Part B Layer 1）'}
+    ],
+    edges:[
+      {from:'ba_in',  to:'ba_n1',  dir:'h'},
+      {from:'ba_n1',  to:'ba_att', dir:'h'},
+      {from:'ba_att', to:'ba_r1',  dir:'h'},
+      {path:'M70 106 V46 H524 V106', res:1, lbl:'Residual #1: X₀', labelY:38},
+      {from:'ba_r1',  to:'ba_n2',  dir:'h'},
+      {from:'ba_n2',  to:'ba_mlp', dir:'h'},
+      {from:'ba_mlp', to:'ba_r2',  dir:'h'},
+      {path:'M524 164 V224 H928 V164', res:1, lbl:'Residual #2: H₀', labelY:218}
+    ]
+  },
+
+  block_B:{
+    id:'block_B',
+    parent:'root',
+    level:'L2 · Part B 单层内部拓扑（Layers 1–27 · 稀疏 MoE 层，依次执行 27 层）',
+    title:'Part B: Layers 1–27 稀疏 MoE Transformer Block 内部有向拓扑',
+    sub:'展示第 l 层（l=1…27）完整结构及层间顺序数据依赖：点击「Gated GQA Attention」或「MoE FFN (160选16 + 1共享)」可继续钻取至 L3 底层算子图！',
+    w:1010, h:330,
+    nodes:[
+      {id:'bb_in',  x:16,  y:106, w:108, h:58, op:'Input X_l', shp:'[S, 2048]', data:1,
+       formula:'X_l ∈ ℝ^{S × 2048}（l=1 来自 Layer 0 输出；l=2…27 来自上一层残差输出 X_l）'},
+      {id:'bb_n1',  x:150, y:106, w:112, h:58, op:'RMSNorm #1', shp:'[S, 2048]',
+       formula:'Z^{(1)}_l = (X_l / √( (1/2048)Σ_{j=1}^{2048} X_{l,j}^2 + 10^{-6} )) ⊙ γ^{(1)}_l'},
+      {id:'bb_att', x:290, y:96,  w:156, h:78, op:'Gated GQA Attention', shp:'32Q / 2KV · d=128', drill:'gqa_sub',
+       formula:'Y_attn = GatedGQA(Z^{(1)}_l)（32 Q heads / 2 KV heads, head_dim=128, RoPE θ=5e6, 门控输出，点击展开 L3）'},
+      {id:'bb_r1',  x:476, y:106, w:96,  h:58, op:'残差加 #1', shp:'[S, 2048]',
+       formula:'H_l = X_l + Y_attn ∈ ℝ^{S × 2048}'},
+      {id:'bb_n2',  x:598, y:106, w:112, h:58, op:'RMSNorm #2', shp:'[S, 2048]',
+       formula:'Z^{(2)}_l = (H_l / √( (1/2048)Σ_{j=1}^{2048} H_{l,j}^2 + 10^{-6} )) ⊙ γ^{(2)}_l'},
+      {id:'bb_moe', x:738, y:92,  w:162, h:86, op:'MoE FFN (160选16+1)', shp:'inter=512 · scale=3.66', drill:'moe_sub',
+       formula:'Router: r=Z W_r → sigmoid(r) → +e_score_correction_bias 仅用于 TopK 选择；选中后 Gather 未加偏置 sigmoid 分数、归一化并 ×3.66。Y_ffn = E_shared(Z) + Σ_i w_i E_i(Z)（点击展开 L3 MoE 内部拓扑）'},
+      {id:'bb_r2',  x:906, y:106, w:64,  h:58, op:'Res#2', shp:'X_{l+1}',
+       formula:'X_{l+1} = H_l + Y_ffn ∈ ℝ^{S × 2048}（若 l<27 则回流至下一层 Input X_{l+1}；l=27 则送入 Final RMSNorm）'}
+    ],
+    edges:[
+      {from:'bb_in',  to:'bb_n1',  dir:'h'},
+      {from:'bb_n1',  to:'bb_att', dir:'h'},
+      {from:'bb_att', to:'bb_r1',  dir:'h'},
+      {path:'M70 106 V44 H524 V106', res:1, lbl:'Residual #1: X_l', labelY:36},
+      {from:'bb_r1',  to:'bb_n2',  dir:'h'},
+      {from:'bb_n2',  to:'bb_moe', dir:'h'},
+      {from:'bb_moe', to:'bb_r2',  dir:'h'},
+      {path:'M524 164 V204 H940 V164', res:1, lbl:'Residual #2：H_l（Attention 后残差）', labelY:198},
+      {path:'M940 164 V292 H70 V164', kind:'shared', lbl:'层间顺序传递：X_{l+1} → 下一层 Input（仅语义说明；本图只展开 Layer 1）', labelY:284}
+    ]
+  },
+
+  gqa_sub:{
+    id:'gqa_sub', parent:null,
+    level:'L3 · Gated GQA Attention 源码级算子拓扑（全 28 层通用）',
+    title:'Gated GQA Attention：Q / K / V / Gate 四条独立数据支路',
+    sub:'保留原有四泳道拓扑视觉：Q 与 K 分别执行独立 RoPE；Split、Reshape、Transpose 分别列为独立 OP；K/V 分别更新与读取 Cache，再分别进行 GQA Head Expansion。RoPE 本身保持为一个完整 OP，不拆解内部公式。',
+    w:2860, h:590,
+    nodes:[
+      {id:'q_in',x:18,y:232,w:128,h:62,op:'Normed Input',shp:'[S_q,2048]',data:1,formula:'Z = RMSNorm_1(X_l) ∈ ℝ^{S_q×2048}'},
+      {id:'q_qg',x:190,y:48,w:176,h:62,op:'q_gate_proj · Joint Linear',shp:'2048 → 8192',formula:'QG = ZW_qg；联合投影输出 Q 与 Gate 两个连续区段'},
+      {id:'q_split',x:400,y:48,w:170,h:62,op:'Split · Q / Gate',shp:'8192 → 4096 + 4096',formula:'沿最后一维拆分：Q_flat = QG[...,0:4096]；Gate_flat = QG[...,4096:8192]'},
+      {id:'q_qreshape',x:610,y:48,w:170,h:62,op:'Reshape · Q',shp:'[S_q,4096] → [S_q,32,128]',formula:'Q_heads = reshape(Q_flat,[S_q,32,128])'},
+      {id:'q_qtranspose',x:820,y:48,w:170,h:62,op:'Transpose · Q',shp:'[S_q,32,128] → [32,S_q,128]',formula:'Q_layout = transpose(Q_heads, head_dim=0, sequence_dim=1)'},
+      {id:'q_rope_q',x:1030,y:48,w:170,h:62,op:'RoPE · Q',shp:'[32,S_q,128]',formula:'Q_rot = RoPE(Q_layout, position_ids)；RoPE 作为一个完整底层 OP，不在此图内展开其数学子步骤'},
+      {id:'q_qk',x:1240,y:48,w:170,h:62,op:'MatMul · Q × Kᵀ',shp:'Score [32,S_q,S_k]',formula:'L = Q_rot × K_rotᵀ；每个 KV Head 对应 16 个 Query Heads'},
+      {id:'q_scale',x:1450,y:48,w:150,h:62,op:'Scale · 1/√128',shp:'[32,S_q,S_k]',formula:'L_s = L × 128^(−1/2)'},
+      {id:'q_mask',x:1640,y:48,w:160,h:62,op:'Causal Mask',shp:'broadcast to [32,S_q,S_k]',formula:'L_m = L_s + causal_mask；屏蔽当前 Query 不可见的未来位置'},
+      {id:'q_softmax',x:1840,y:48,w:170,h:62,op:'Softmax',shp:'[32,S_q,S_k]',formula:'P = softmax(L_m, dim=Key Sequence)；归约精度依模型实现配置'},
+      {id:'q_pv',x:2070,y:250,w:160,h:62,op:'MatMul · P × V',shp:'[32,S_q,128]',formula:'A = P × V_gqa；输出每个 Query Head 的加权 Value'},
+      {id:'q_outtranspose',x:2270,y:250,w:170,h:62,op:'Transpose · Attention',shp:'[32,S_q,128] → [S_q,32,128]',formula:'A_layout = transpose(A, head_dim=1, sequence_dim=0)'},
+      {id:'q_outreshape',x:2480,y:250,w:170,h:62,op:'Reshape · Head Concat',shp:'[S_q,32,128] → [S_q,4096]',formula:'A_flat = reshape(A_layout,[S_q,32×128])；将 32 个 Head 拼接'},
+      {id:'q_gmul',x:2480,y:420,w:170,h:62,op:'Elementwise Multiply · Gate',shp:'[S_q,4096]',formula:'A_gated = A_flat ⊙ sigmoid(Gate_flat)'},
+      {id:'q_o',x:2670,y:420,w:160,h:62,op:'o_proj · Output Linear',shp:'4096 → 2048',formula:'Y_attn = A_gated W_o'},
+      {id:'q_out',x:2670,y:48,w:160,h:62,op:'Attention Output',shp:'[S_q,2048]',data:1,formula:'Y_attn 输出至 DecoderLayer Residual Add #1'},
+      {id:'q_k',x:190,y:218,w:176,h:62,op:'k_proj · K Linear',shp:'2048 → 256',formula:'K_flat = ZW_k ∈ ℝ^{S_q×256}'},
+      {id:'q_kreshape',x:400,y:218,w:170,h:62,op:'Reshape · K',shp:'[S_q,256] → [S_q,2,128]',formula:'K_heads = reshape(K_flat,[S_q,2,128])'},
+      {id:'q_ktranspose',x:610,y:218,w:170,h:62,op:'Transpose · K',shp:'[S_q,2,128] → [2,S_q,128]',formula:'K_layout = transpose(K_heads, head_dim=0, sequence_dim=1)'},
+      {id:'q_rope_k',x:820,y:218,w:170,h:62,op:'RoPE · K',shp:'[2,S_q,128]',formula:'K_rot = RoPE(K_layout, position_ids)；RoPE 作为一个完整底层 OP，不在此图内展开其数学子步骤'},
+      {id:'q_cache_k',x:1030,y:218,w:170,h:62,cache:1,op:'KV Cache · K Append / Read',shp:'[2,S_k,128]',formula:'K_cache = append(K_cache, K_rot)；随后读取当前 Attention 可见的历史与当前 K'},
+      {id:'q_gqa_k',x:1240,y:218,w:170,h:62,op:'GQA · Expand K Heads',shp:'2 KV → 32 Q Heads',formula:'K_gqa = logical_repeat_interleave(K_cache, repeats=16)；每个 KV Head 服务 16 个 Q Heads，逻辑共享不要求物理复制'},
+      {id:'q_v',x:190,y:410,w:176,h:62,op:'v_proj · V Linear',shp:'2048 → 256',formula:'V_flat = ZW_v ∈ ℝ^{S_q×256}；V 不执行 RoPE'},
+      {id:'q_vreshape',x:400,y:410,w:170,h:62,op:'Reshape · V',shp:'[S_q,256] → [S_q,2,128]',formula:'V_heads = reshape(V_flat,[S_q,2,128])'},
+      {id:'q_vtranspose',x:610,y:410,w:170,h:62,op:'Transpose · V',shp:'[S_q,2,128] → [2,S_q,128]',formula:'V_layout = transpose(V_heads, head_dim=0, sequence_dim=1)'},
+      {id:'q_cache_v',x:820,y:410,w:170,h:62,cache:1,op:'KV Cache · V Append / Read',shp:'[2,S_k,128]',formula:'V_cache = append(V_cache, V_layout)；随后读取当前 Attention 可见的历史与当前 V'},
+      {id:'q_gqa_v',x:1030,y:410,w:170,h:62,op:'GQA · Expand V Heads',shp:'2 KV → 32 Q Heads',formula:'V_gqa = logical_repeat_interleave(V_cache, repeats=16)；每个 KV Head 服务 16 个 Q Heads'},
+      {id:'q_sigmoid',x:2070,y:500,w:160,h:62,op:'Sigmoid · Gate',shp:'[S_q,4096]',formula:'G = sigmoid(Gate_flat)；Gate 分支不执行 RoPE'},
+    ],
+    edges:[
+      {path:'M146 263 H166 V79 H190',kind:'input'},
+      {path:'M146 263 H178 V249 H190',kind:'input'},
+      {path:'M146 263 H166 V441 H190',kind:'input'},
+      {from:'q_qg',to:'q_split',dir:'h'}, {from:'q_split',to:'q_qreshape',dir:'h'}, {from:'q_qreshape',to:'q_qtranspose',dir:'h'}, {from:'q_qtranspose',to:'q_rope_q',dir:'h'}, {from:'q_rope_q',to:'q_qk',dir:'h'},
+      {from:'q_k',to:'q_kreshape',dir:'h'}, {from:'q_kreshape',to:'q_ktranspose',dir:'h'}, {from:'q_ktranspose',to:'q_rope_k',dir:'h'}, {from:'q_rope_k',to:'q_cache_k',dir:'h',kind:'cache'}, {from:'q_cache_k',to:'q_gqa_k',dir:'h',kind:'cache'},
+      {path:'M1325 218 V18 H1325 V48',kind:'cache',lbl:'KV Cache K → GQA K → QKᵀ'},
+      {from:'q_v',to:'q_vreshape',dir:'h'}, {from:'q_vreshape',to:'q_vtranspose',dir:'h'}, {from:'q_vtranspose',to:'q_cache_v',dir:'h',kind:'cache'}, {from:'q_cache_v',to:'q_gqa_v',dir:'h',kind:'cache'},
+      {path:'M1115 472 V490 H2260 V340 H2150 V312',kind:'cache',lbl:'KV Cache V → GQA V → P×V'},
+      {from:'q_qk',to:'q_scale',dir:'h'}, {from:'q_scale',to:'q_mask',dir:'h'}, {from:'q_mask',to:'q_softmax',dir:'h'},
+      {path:'M1925 110 V180 H2150 V250',kind:'score',lbl:'Attention Probabilities P'},
+      {from:'q_pv',to:'q_outtranspose',dir:'h'}, {from:'q_outtranspose',to:'q_outreshape',dir:'h'}, {from:'q_outreshape',to:'q_gmul',dir:'v'},
+      {path:'M485 110 V575 H2040 V531 H2062',kind:'gate',lbl:'Gate_flat'}, {from:'q_sigmoid',to:'q_gmul',dir:'h'},
+      {from:'q_gmul',to:'q_o',dir:'h'}, {path:'M2750 420 V110',kind:'weight'}, {from:'q_o',to:'q_out',dir:'v'}
+    ]
+  },
+
+  dense_ffn_sub:{
+    id:'dense_ffn_sub',
+    parent:'block_A',
+    level:'L3 · Dense FFN 算子拓扑（Layer 0）',
+    title:'Layer 0 Dense FFN：gate_proj ∥ up_proj → SiLU × Up → down_proj',
+    sub:'Layer 0 的 Dense MLP 使用独立 gate_proj、up_proj 与 down_proj 权重；Gate / Up 两路 Linear 并行，SiLU 仅作用于 Gate，再与 Up 逐元素相乘。Intermediate Size = 8,192。此图只描述 Dense Layer 0，不与 MoE Routed Expert 的 Gate / Up 独立投影路径混画。',
+    w:1160, h:250,
+    nodes:[
+      {id:'ffn_in', x:12, y:96, w:132, h:60, op:'Dense Input Rows', shp:'[N,2048]', data:1,
+       formula:'X ∈ ℝ^{N×2048}；N 为 Layer 0 当前处理的 Token 行数：Prefill 可为当前 chunk 的 M 行，Decode 为 1。'},
+      {id:'ffn_gate', x:190, y:28, w:170, h:60, op:'gate_proj · Linear', shp:'[N,8192]',
+       formula:'U_gate = X W_gate；X ∈ ℝ^{N×2048}，W_gate ∈ ℝ^{2048×8192}；N 为当前 Prefill chunk 的 Token 行数，Decode 时 N=1。'},
+      {id:'ffn_up', x:190, y:154, w:170, h:60, op:'up_proj · Linear', shp:'[N,8192]',
+       formula:'U_up = X W_up；与 gate_proj 并行。W_up ∈ ℝ^{2048×8192}，N 与 Gate 分支相同。'},
+      {id:'ffn_silu', x:410, y:28, w:150, h:60, op:'SiLU · Gate', shp:'[N,8192]',
+       formula:'G = SiLU(U_gate) = U_gate × sigmoid(U_gate)；输出 G ∈ ℝ^{N×8192}。'},
+      {id:'ffn_mul', x:620, y:96, w:160, h:60, op:'Elementwise Multiply', shp:'[N,8192]',
+       formula:'H = SiLU(U_gate) ⊙ U_up；逐元素门控乘法，输出 H ∈ ℝ^{N×8192}。'},
+      {id:'ffn_down', x:830, y:96, w:160, h:60, op:'down_proj · Linear', shp:'[N,2048]',
+       formula:'Y = H W_down；W_down ∈ ℝ^{8192×2048}，输出 Y ∈ ℝ^{N×2048}。'},
+      {id:'ffn_out', x:1030, y:96, w:118, h:60, op:'FFN Output', shp:'[N,2048]', data:1,
+       formula:'Dense FFN 输出 Y ∈ ℝ^{N×2048}，直接进入 Layer 0 的 Residual Add #2。'}
+    ],
+    edges:[
+      {from:'ffn_in',to:'ffn_gate',dir:'h'},
+      {from:'ffn_in',to:'ffn_up',dir:'h'},
+      {from:'ffn_gate',to:'ffn_silu',dir:'h'},
+      {from:'ffn_silu',to:'ffn_mul',dir:'h'},
+      {from:'ffn_up',to:'ffn_mul',dir:'h'},
+      {from:'ffn_mul',to:'ffn_down',dir:'h'},
+      {from:'ffn_down',to:'ffn_out',dir:'h'}
+    ]
+  },
+
+  shared_ffn_sub:{
+    id:'shared_ffn_sub',
+    parent:'moe_sub',
+    level:'L4 · Shared Expert FFN 算子拓扑（每层始终激活 1 个）',
+    title:'Shared Expert：独立 gate_proj / up_proj → SwiGLU → down_proj',
+    sub:'Shared Expert 对该层全部 Token 执行，不经过 TopK Routed Expert Dispatch；其 Gate / Up / Down 权重独立，Intermediate Size = 512。虽然 SwiGLU 逻辑与 Dense FFN 相同，但该图明确属于 Sparse MoE 中的 Shared 分支。',
+    w:1160, h:250,
+    nodes:[
+      {id:'sffn_in',x:12,y:96,w:132,h:60,op:'All Token Rows',shp:'[S,2048]',data:1,formula:'X ∈ ℝ^{S×2048}；Shared Expert 对本层全部 Token 行执行，不受 TopK 路由选择限制。'},
+      {id:'sffn_gate',x:190,y:28,w:170,h:60,op:'gate_proj · Linear',shp:'[S,512]',formula:'U_gate = X W_gate^{shared}；W_gate^{shared} ∈ ℝ^{2048×512}。'},
+      {id:'sffn_up',x:190,y:154,w:170,h:60,op:'up_proj · Linear',shp:'[S,512]',formula:'U_up = X W_up^{shared}；W_up^{shared} ∈ ℝ^{2048×512}，与 Gate 分支并行。'},
+      {id:'sffn_silu',x:410,y:28,w:150,h:60,op:'SiLU · Gate',shp:'[S,512]',formula:'G = SiLU(U_gate) = U_gate × sigmoid(U_gate)。'},
+      {id:'sffn_mul',x:620,y:96,w:160,h:60,op:'Elementwise Multiply',shp:'[S,512]',formula:'H = SiLU(U_gate) ⊙ U_up。'},
+      {id:'sffn_down',x:830,y:96,w:160,h:60,op:'down_proj · Linear',shp:'[S,2048]',formula:'Y_shared = H W_down^{shared}；W_down^{shared} ∈ ℝ^{512×2048}。'},
+      {id:'sffn_out',x:1030,y:96,w:118,h:60,op:'Shared Output',shp:'[S,2048]',data:1,formula:'Y_shared 送入 MoE 外层 Add，与 Routed Expert Scatter-Add 结果相加。'}
+    ],
+    edges:[
+      {from:'sffn_in',to:'sffn_gate',dir:'h'},{from:'sffn_in',to:'sffn_up',dir:'h'},
+      {from:'sffn_gate',to:'sffn_silu',dir:'h'},{from:'sffn_silu',to:'sffn_mul',dir:'h'},
+      {from:'sffn_up',to:'sffn_mul',dir:'h'},{from:'sffn_mul',to:'sffn_down',dir:'h'},
+      {from:'sffn_down',to:'sffn_out',dir:'h'}
+    ]
+  },
+
+  routed_ffn_sub:{
+    id:'routed_ffn_sub',
+    parent:'moe_sub',
+    level:'L4 · Routed Expert 内部算子拓扑（独立 Gate / Up 投影）',
+    title:'Routed Expert：gate_proj ∥ up_proj → SiLU × Up → down_proj',
+    sub:'按模型权重语义分别表达 gate_proj、up_proj 与 down_proj 三组独立权重。Gate / Up 两路 Linear 并行；SiLU 仅作用于 Gate，随后与 Up 逐元素相乘，再进入 down_proj。Intermediate Size = 512。编译器可以在实现层融合前两路 Linear，但融合属于算子实现优化，不改变模型逻辑拓扑。',
+    w:1330, h:270,
+    nodes:[
+      {id:'rffn_in',x:12,y:104,w:132,h:60,op:'Gathered Token Rows',shp:'[S_e,2048]',data:1,formula:'X_e ∈ ℝ^{S_e×2048}；S_e 是当前 Routed Expert 实际命中的 Token 数'},
+      {id:'rffn_gate',x:190,y:34,w:190,h:60,op:'gate_proj · Linear',shp:'2048 → 512',formula:'U_gate = X_e W_gate^{(e)}；W_gate^{(e)} ∈ ℝ^{2048×512}。每个 Routed Expert 有独立 Gate 权重。'},
+      {id:'rffn_up',x:190,y:174,w:190,h:60,op:'up_proj · Linear',shp:'2048 → 512',formula:'U_up = X_e W_up^{(e)}；W_up^{(e)} ∈ ℝ^{2048×512}。与 gate_proj 并行执行，不经过激活。'},
+      {id:'rffn_silu',x:440,y:34,w:160,h:60,op:'SiLU · Gate',shp:'[S_e,512]',formula:'G = SiLU(U_gate) = U_gate × sigmoid(U_gate)；仅作用于 Gate 分支。'},
+      {id:'rffn_mul',x:680,y:104,w:180,h:60,op:'Elementwise Multiply',shp:'[S_e,512]',formula:'H_e = SiLU(U_gate) ⊙ U_up；Gate 与 Up 两路在此汇合。'},
+      {id:'rffn_down',x:930,y:104,w:170,h:60,op:'down_proj · Linear',shp:'512 → 2048',formula:'Y_e = H_e W_{down}^{(e)}；W_down^{(e)} ∈ ℝ^{512×2048}。'},
+      {id:'rffn_out',x:1170,y:104,w:140,h:60,op:'Expert Output',shp:'[S_e,2048]',data:1,formula:'输出交给 MoE 外层执行 Routed Weight 乘法，再 Scatter-Add 回原 Token 行'}
+    ],
+    edges:[
+      {from:'rffn_in',to:'rffn_gate',dir:'h'}, {from:'rffn_in',to:'rffn_up',dir:'h'},
+      {from:'rffn_gate',to:'rffn_silu',dir:'h'},
+      {from:'rffn_silu',to:'rffn_mul',dir:'h'}, {from:'rffn_up',to:'rffn_mul',dir:'h'},
+      {from:'rffn_mul',to:'rffn_down',dir:'h'}, {from:'rffn_down',to:'rffn_out',dir:'h'}
+    ]
+  },
+
+  moe_sub:{
+    id:'moe_sub',
+    parent:'block_B',
+    level:'L3 · Part B MoE FFN 源码级算子拓扑（Layers 1–27 · 160 选 16 + 1 Shared）',
+    title:'MoE FFN：Router 选择链、Routed Expert 分支与 Shared Expert 分支',
+    sub:'Router：BF16 Linear → Sigmoid → Bias / TopK；原始分数另行 Gather → Normalize → ×3.66。橙虚线=原始分数，紫线=TopK 索引 / Routed 分支，蓝线=路由权重，青线=Shared 分支；两路输出相加。',
+    w:1510, h:390,
+    nodes:[
+      {id:'ms_in', x:12, y:172, w:116, h:58, op:'Normed Input Z', shp:'[S,2048]', data:1, formula:'Z = RMSNorm_2(H_l) ∈ ℝ^{S×2048}'},
+      {id:'ms_router', x:154, y:22, w:150, h:56, op:'Router Linear · BF16', shp:'2048 → 160 logits · BF16', formula:'r_bf16 = Linear(Z_bf16, W_router_bf16)；目标执行格式 BF16，原始 checkpoint dtype 需在加载/转换时处理'},
+      {id:'ms_sigmoid', x:336, y:22, w:132, h:56, op:'Sigmoid · Scores', shp:'[S,160]', formula:'scores = sigmoid(r)；这是实际 Router score transform'},
+      {id:'ms_bias', x:500, y:22, w:150, h:56, op:'Add · Correction Bias', shp:'[S,160]', formula:'scores_for_choice = scores + e_score_correction_bias[160]；该 correction bias 是 FP32 buffer，源码初始化为 0，checkpoint 实际值应以权重文件为准'},
+      {id:'ms_group', x:682, y:22, w:164, h:56, op:'Group Selection · 1 Group', shp:'n_group=1, topk_group=1', formula:'先对唯一 group 内 scores_for_choice 做 Top2 求和，再选 topk_group=1 个 group；唯一 group 必然保留，group mask 不会过滤专家'},
+      {id:'ms_topk', x:878, y:22, w:132, h:56, op:'TopK · 16 Expert IDs', shp:'indices [S,16]', formula:'indices = TopK(scores_for_choice masked by group_mask, k=16).indices；sorted=False，不保证按分数排序'},
+      {id:'ms_gather', x:1042, y:22, w:150, h:56, op:'Gather · Original Scores', shp:'weights [S,16]', formula:'topk_weights = Gather(scores, indices)；注意 Gather 的是 sigmoid 原始 scores，不是加 correction bias 后的 scores_for_choice'},
+      {id:'ms_norm', x:1042, y:104, w:150, h:56, op:'Normalize · Selected Weights', shp:'[S,16]', formula:'w_norm = topk_weights / (Σ topk_weights + 1e−20)；norm_topk_prob=true'},
+      {id:'ms_scale', x:1210, y:22, w:150, h:56, op:'Scale · 3.66', shp:'[S,16]', formula:'w = w_norm × 3.66；routed_scaling_factor=3.66'},
+      {id:'ms_disp', x:154, y:172, w:166, h:58, op:'Token-to-Expert Dispatch', shp:'token_idx / top_k_pos', formula:'依据 TopK Expert IDs 建立 Token → Expert 的分配索引；参考实现由 expert_mask / where 取得 token_idx 与 top_k_pos'},
+      {id:'ms_gather_tokens', x:366, y:154, w:190, h:76, op:'Gather · Expert Token Rows', shp:'[S_e,2048] per expert', formula:'按 token_idx 收集该专家实际处理的 Token 行，形成 X_e ∈ ℝ^{S_e×2048}；S_e 为当前专家命中的 Token 数'},
+      {id:'ms_rexp', x:590, y:154, w:190, h:76, op:'Routed Expert FFN ×16', shp:'gate_proj ∥ up_proj → SwiGLU → down_proj', drill:'routed_ffn_sub', formula:'每个命中专家分别执行 gate_proj Linear 与 up_proj Linear；SiLU(Gate)⊙Up → down_proj Linear。点击展开 Routed 专家算子子图'},
+      {id:'ms_weight', x:810, y:172, w:154, h:58, op:'Mul · Expert Output × Weight', shp:'[S,16,2048] logical slots', formula:'weighted = expert_output × topk_weights[token_idx, top_k_pos]；每个槽位按对应 Token 的归一化并缩放权重加权'},
+      {id:'ms_scatter', x:1000, y:172, w:160, h:58, op:'index_add_ · Scatter-Add', shp:'[S,2048]', formula:'final_hidden_states.index_add_(0, token_idx, weighted)；按原 Token 行位置累加 16 个专家输出，形成 Routed 输出'},
+      {id:'ms_sexp', x:590, y:286, w:190, h:58, op:'Shared Expert FFN ×1', shp:'SwiGLU · inter=512', drill:'shared_ffn_sub', formula:'Shared Expert 使用独立 gate_proj / up_proj / down_proj，对本层全部 Token 执行，不依赖 TopK。点击查看 Shared Expert 独立 FFN 算子图'},
+      {id:'ms_add', x:1210, y:272, w:190, h:64, op:'Add · Routed + Shared', shp:'Y_ffn [S,2048]', formula:'Y_ffn = Y_routed + Y_shared；该 Add 在 DecoderLayer 外层 Residual Add #2 之前'},
+      {id:'ms_out', x:1420, y:272, w:72, h:64, op:'To Res#2', shp:'Y_ffn', data:1, formula:'将 MoE FFN 输出送入 DecoderLayer 的 Residual Add #2；残差支路 H_l 在外层 Block 图中汇入'}
+    ],
+    edges:[
+      {from:'ms_in',to:'ms_router',dir:'h'}, {from:'ms_router',to:'ms_sigmoid',dir:'h'}, {from:'ms_sigmoid',to:'ms_bias',dir:'h'},
+      {from:'ms_bias',to:'ms_group',dir:'h'}, {from:'ms_group',to:'ms_topk',dir:'h'}, {from:'ms_topk',to:'ms_gather',dir:'h',kind:'index'},
+      {path:'M402 22 V8 H1117 V22',kind:'score'}, {from:'ms_gather',to:'ms_norm',dir:'v'}, {path:'M1192 132 H1200 V50 H1210',kind:'weight'},
+      {from:'ms_in',to:'ms_disp',dir:'h'}, {path:'M944 78 V130 H237 V172',kind:'index'}, {from:'ms_disp',to:'ms_gather_tokens',dir:'h',kind:'routed'}, {from:'ms_gather_tokens',to:'ms_rexp',dir:'h',kind:'routed'},
+      {from:'ms_rexp',to:'ms_weight',dir:'h',kind:'routed'}, {path:'M1285 78 V136 H887 V172',kind:'weight'}, {from:'ms_weight',to:'ms_scatter',dir:'h',kind:'routed'},
+      {path:'M70 230 V315 H590',kind:'shared'}, {from:'ms_scatter',to:'ms_add',dir:'h',kind:'routed'}, {from:'ms_sexp',to:'ms_add',dir:'h',kind:'shared'}, {from:'ms_add',to:'ms_out',dir:'h'}
+    ]
+  },
+
+  io_sub:{
+    id:'io_sub',
+    parent:'root',
+    level:'L2 · 输入/输出词表投影拓扑（vocab_size = 130,560 · tie_word_embeddings = false）',
+    title:'Token Embedding 与 Final RMSNorm / LM Head 端到端拓扑',
+    sub:'MiniCPM5-15B-A2.5B 采用独立词表嵌入与输出投影矩阵（不共享权重）。LM Head 输出 logits 后，独立进入模型外部生成策略：Temperature Scaling → Softmax → Sampling。虚线橙色节点表示生成策略，不属于模型网络。',
+    w:960, h:390,
+    nodes:[
+      {id:'io_1', x:16,  y:76, w:136, h:58, op:'Input Token IDs', shp:'t ∈ [S] (0..130559)', data:1,
+       formula:'t = [t_0, t_1, …, t_{S-1}]，bos=0, eos∈{1, 130073}, pad=1'},
+      {id:'io_2', x:180, y:76, w:156, h:58, op:'Token Embedding', shp:'X_0 ∈ [S, 2048]',
+       formula:'X_0[m, :] = W_emb[t_m, :]，W_emb ∈ ℝ^{130560 × 2048}'},
+      {id:'io_3', x:364, y:76, w:164, h:58, op:'28 层主干输出 X₂₈', shp:'[S, 2048]',
+       formula:'X_{28} = Block_{27}(…Block_1(Block_0(X_0))…)'},
+      {id:'io_4', x:556, y:76, w:150, h:58, op:'Final RMSNorm', shp:'H_final ∈ [S, 2048]',
+       formula:'H_final = (X_{28} / √( (1/2048)Σ_{j=1}^{2048} X_{28,j}^2 + 10^{-6} )) ⊙ γ_final'},
+      {id:'io_5', x:734, y:76, w:210, h:58, op:'LM Head Linear', shp:'logits ∈ [S,130,560]；末位置 [1,130,560]',
+       formula:'Z_logits[-1] = H_final[-1] W_lm^T，W_lm ∈ ℝ^{130560×2048} 且 W_lm ≠ W_emb；输出 logits，生成策略在模型外部执行。'},
+      {id:'io_temp',x:759,y:154,w:160,h:58,op:'Temperature Scaling',shp:'logits / T',external:1,formula:'Z_T = Z_logits / T；T 为推理生成参数。'},
+      {id:'io_softmax',x:759,y:234,w:160,h:58,op:'Softmax',shp:'vocabulary probs',external:1,formula:'P_i = exp(Z_{T,i}) / Σ_j exp(Z_{T,j})。'},
+      {id:'io_sample',x:759,y:314,w:160,h:58,op:'Sampling',shp:'Next Token ID',external:1,formula:'按采样策略从词表概率分布中选择下一个 Token；该步骤不属于模型网络。'}
+    ],
+    edges:[
+      {from:'io_1', to:'io_2', dir:'h'},
+      {from:'io_2', to:'io_3', dir:'h'},
+      {from:'io_3', to:'io_4', dir:'h'},
+      {from:'io_4', to:'io_5', dir:'h'},
+      {from:'io_5',to:'io_temp',dir:'v',kind:'generation'},
+      {from:'io_temp',to:'io_softmax',dir:'v',kind:'generation'},
+      {from:'io_softmax',to:'io_sample',dir:'v',kind:'generation'}
+    ]
+  }
+};
+
+/* Step 3：共享算子 DAG 的阶段差异视图 */
+const topologyStagePanel=$('#topologyStagePanel');
+let topologyStage='prefill';
+function renderTopologyStage(){
+ if(!topologyStagePanel)return;
+ const pre=topologyStage==='prefill';
+ topologyStagePanel.innerHTML=`
+  <div class="stage-tabs">
+   <button type="button" data-topostage="prefill" class="${pre?'active':''}">Prefill</button>
+   <button type="button" data-topostage="decode" class="${!pre?'active':''}">Decode</button>
+  </div>
+  <div class="stage-info">
+   <b>阶段形状摘要（共享逻辑 DAG，不重画算子图） · ${pre?'Prefill · S 个 Token':'Decode · 单 Token'}</b>
+   <div class="stage-metrics">
+    <span><b>Q</b><code>${pre?'[32,S,128]':'[32,1,128]'}</code></span>
+    <span><b>K/V</b><code>${pre?'[2,S,128]':'[2,S_ctx+1,128]'}</code></span>
+    <span><b>QKᵀ</b><code>${pre?'[32,S,S]':'[32,1,S_ctx+1]'}</code></span>
+    <span><b>Router</b><code>${pre?'[S,160]':'[1,160]'}</code></span>
+    <span><b>专家分配</b><code>${pre?'S×16 routed + S shared':'16 routed + 1 shared'}</code></span>
+   </div>
+   <p>${pre?'Attention 在当前 Prompt 的 S 个位置上执行因果注意力；每层产生的 K/V 写入 Cache。Prefill 结束后通常仅取最后位置 logits 进入采样。':'每步 Query S=1；历史 KV 长度 S_ctx，追加当前 K/V 后逻辑长度 S_ctx+1。MoE Router 只处理当前 Token。'}</p>
+  </div>`;
+ topologyStagePanel.querySelectorAll('[data-topostage]').forEach(b=>b.addEventListener('click',()=>{topologyStage=b.dataset.topostage;renderTopologyStage();}));
+}
+renderTopologyStage();
+
+(function renderStep3(){
+ const wrap=$('#step3Body'); if(!wrap)return;
+ // 默认展开 L1 宏观全模型 + L2 Part B MoE Block + L3 MoE 内部三分支，并支持点击任意带 drill 的节点切换或一键查看全部分层
+ let curGraphId='moe_sub';
+ const sharedGraphIds=new Set(['gqa_sub','dense_ffn_sub','shared_ffn_sub']);
+ const graphReturnTo={gqa_sub:'block_B',dense_ffn_sub:'block_A',shared_ffn_sub:'moe_sub'};
+ let activeNode=HIER_GRAPHS.moe_sub.nodes[4];
+
+ function drawOneGraph(g, isFocus){
+   const byN=Object.fromEntries(g.nodes.map(n=>[n.id,n]));
+   const edgesSvg=g.edges.map(e=>{
+     const edgeKind=e.res?'res':(e.kind==='generation'?'generation':e.kind==='input'?'input':e.kind==='cache'?'cache':e.kind==='kvshare'||e.kind==='k'?'routed':e.kind==='cacheflow'||e.kind==='v'?'shared':(e.kind||'weight'));
+     const markerKind=edgeKind==='res'?'gray':edgeKind==='cache'?'red':edgeKind==='gate'?'orange':edgeKind==='shared'?'teal':edgeKind==='generation'?'orange':edgeKind==='input'?'gray':edgeKind==='routed'||edgeKind==='index'?'purple':edgeKind==='score'?'orange':'blue';
+     const marker=`url(#topoArr-${g.id}-${markerKind})`;
+     if(e.path){
+       const labelMap={'KV Cache K → GQA K → QKᵀ':'x=1390 y=30','KV Cache V → GQA V → P×V':'x=1750 y=542','Gate_flat':'x=1110 y=565','Attention Probabilities P':'x=1950 y=172',};
+       const labelPos=labelMap[e.lbl]||null;
+       const lbl=e.lbl?`<text ${labelPos||'x=50% y=38'} text-anchor="middle" font-size="10.5" font-weight="800" fill="${markerKind==='gray'?'#64748b':markerKind==='teal'?'#0f766e':markerKind==='purple'?'#6d28d9':markerKind==='orange'?'#c2410c':markerKind==='red'?'#b91c1c':'#1d4ed8'}">${e.lbl}</text>`:'';
+       return `<path class="ge ${e.res?'res':''} ${e.kind||''}" d="${e.path}" marker-end="${marker}"/>${lbl}`;
+     }
+     const A=byN[e.from], B=byN[e.to];
+     if(e.dir==='v'){
+       const x1=A.x+A.w/2, y1=A.y+A.h, x2=B.x+B.w/2, y2=B.y;
+       return `<path class="ge ${e.kind||''}" d="M${x1} ${y1} V${y2}" marker-end="${marker}"/>`;
+     }
+     const x1=A.x+A.w, y1=A.y+A.h/2, x2=B.x, y2=B.y+B.h/2;
+     const mx=(x1+x2)/2;
+     return `<path class="ge ${e.kind||''}" d="M${x1} ${y1} H${mx} V${y2} H${x2}" marker-end="${marker}"/>`;
+   }).join('');
+
+   const boxes=g.nodes.map(n=>{
+     const isSel=activeNode && activeNode.id===n.id;
+     const hasDrill=!!n.drill;
+     return `<div class="gn ${hasDrill?'expandable':'op-clickable'} ${n.data?'data':''} ${n.cache?'cache':''} ${n.external?'external':''} ${isSel?'expanded':''}"
+       data-gid="${g.id}" data-nid="${n.id}" ${hasDrill?`data-drill="${n.drill}"`:''}
+       style="left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
+       <u style="background:${n.data?'#94a3b8':hasDrill?'#7c3aed':'#2563eb'}"></u>
+       <b>${n.op} ${hasDrill?'<span class="exp-badge">🔍 展开</span>':''}</b>
+       <div class="sh">${n.shp} ${engTags(n.e)}</div>
+     </div>`;
+   }).join('');
+
+   return `<div class="dy-gbox ${isFocus?'focus':''}" style="width:100%;margin-bottom:12px">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+       <div class="graph-heading">
+         <span class="exp-badge graph-level">${g.level}</span>
+         <div class="mt graph-title">${g.title}</div>
+       </div>
+       ${(sharedGraphIds.has(g.id)?graphReturnTo[g.id]:g.parent)?`<button class="op-close-btn" data-jump="${sharedGraphIds.has(g.id)?graphReturnTo[g.id]:g.parent}">↑ 返回上一层 (${HIER_GRAPHS[sharedGraphIds.has(g.id)?graphReturnTo[g.id]:g.parent].level.split('·')[0].trim()})</button>`:''}
+     </div>
+     <div class="ms">${g.sub}</div>
+     <div class="gscroll">
+       <div class="gr" style="width:${g.w}px;height:${g.h}px">
+         <svg width="${g.w}" height="${g.h}" viewBox="0 0 ${g.w} ${g.h}">
+           <defs>${[['blue','#2563eb'],['gray','#94a3b8'],['teal','#0d9488'],['purple','#7c3aed'],['orange','#d97706'],['red','#dc2626']].map(([k,c])=>`<marker id="topoArr-${g.id}-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 1L10 5L0 9z" fill="${c}"/></marker>`).join('')}</defs>
+           ${edgesSvg}
+         </svg>
+         ${boxes}
+       </div>
+     </div>
+   </div>`;
+ }
+
+ function fitGraphs(){
+   wrap.querySelectorAll('.gscroll').forEach(scroll=>{
+     const gr=scroll.querySelector('.gr');
+     if(!gr)return;
+     const gw=parseFloat(gr.style.width)||1, gh=parseFloat(gr.style.height)||1;
+     const avail=Math.max(1,scroll.clientWidth-4);
+     const rawScale=avail/gw;
+     const scale=rawScale>=0.85?Math.min(1,rawScale):1;
+     gr.style.transformOrigin='top left';
+     gr.style.transform=scale<1?`scale(${scale})`:'none';
+     scroll.style.height=`${gh*scale}px`;
+     scroll.style.overflowY='hidden';
+     scroll.style.overflowX=(gw>avail)?'auto':'hidden';
+   });
+ }
+ function render(){
+   // 构建面包屑路径：从当前选中的子图向上追溯到 root，分层逐级展示！
+   const chain=[];
+   let p=HIER_GRAPHS[curGraphId];
+   while(p){
+     chain.unshift(p);
+     const parentId=sharedGraphIds.has(p.id)?graphReturnTo[p.id]:p.parent;
+     p=parentId?HIER_GRAPHS[parentId]:null;
+   }
+
+   const navBtns=Object.values(HIER_GRAPHS).map(g=>
+     `<button class="op-pill ${g.id===curGraphId?'active':''}" data-nav="${g.id}">${g.level.split('（')[0]}</button>`
+   ).join('');
+
+   wrap.innerHTML=`
+     <div class="op-exec-bar">
+       <span>分层视图导航（点击图中带「🔍 展开」的模块或下方按钮逐级下钻）：</span>
+       ${navBtns}
+     </div>
+     ${chain.map((g,idx)=>drawOneGraph(g, idx===chain.length-1)).join('')}
+     <div class="op-inline-drawer" id="opFormulaBox">
+       <div class="op-drawer-head">
+         <div class="op-drawer-title">
+           <span class="exp-badge">底层 OP 严格数学公式</span>
+           <b>${activeNode.op}</b>
+           <span class="muted">（所属层级：${HIER_GRAPHS[curGraphId]?.level || ''}）</span>
+         </div>
+         <div>${engTags(activeNode.e)}</div>
+       </div>
+       <div class="op-math"><b>数学公式定义：</b><code>${activeNode.formula}</code></div>
+       <div class="op-note"><b>输出张量维度：</b><code>${activeNode.shp}</code> &nbsp;|&nbsp; 点击图中带 <b>🔍 展开</b> 的模块可继续向下展开子拓扑；点击任意底层算子框可切换查看其数学公式。</div>
+     </div>`;
+   fitGraphs();
+
+   wrap.querySelectorAll('[data-nav]').forEach(btn=>btn.addEventListener('click',()=>{
+     const next=btn.dataset.nav;
+     if(next===curGraphId)return;
+     if(sharedGraphIds.has(next)) graphReturnTo[next]=curGraphId;
+     curGraphId=next;
+     activeNode=HIER_GRAPHS[curGraphId].nodes[1]||HIER_GRAPHS[curGraphId].nodes[0];
+     render();
+     if(window.__topoExecReady && window.renderTopologyExecution) window.renderTopologyExecution();
+   }));
+   wrap.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('click',()=>{
+     curGraphId=btn.dataset.jump;
+     activeNode=HIER_GRAPHS[curGraphId].nodes[0];
+     render();
+     if(window.__topoExecReady && window.renderTopologyExecution) window.renderTopologyExecution();
+   }));
+   wrap.querySelectorAll('.gn').forEach(el=>el.addEventListener('click',()=>{
+     const g=HIER_GRAPHS[el.dataset.gid];
+     const n=g.nodes.find(x=>x.id===el.dataset.nid);
+     activeNode=n;
+     if(el.dataset.drill && HIER_GRAPHS[el.dataset.drill]){
+       if(sharedGraphIds.has(el.dataset.drill)) graphReturnTo[el.dataset.drill]=g.id;
+       curGraphId=el.dataset.drill;
+       activeNode=HIER_GRAPHS[curGraphId].nodes[1]||HIER_GRAPHS[curGraphId].nodes[0];
+     }
+     render();
+     if(window.__topoExecReady && window.renderTopologyExecution) window.renderTopologyExecution();
+   }));
+ }
+ render();
+ window.addEventListener('resize',fitGraphs);
+})();
+})();</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
