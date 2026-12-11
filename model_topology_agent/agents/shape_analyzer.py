@@ -26,6 +26,26 @@ class ShapeAnalyzer:
         mla_rank = c.get("kv_lora_rank")
         is_encdec = c.get("is_encoder_decoder") is True
         layer_types = c.get("layer_types") or c.get("layers_block_type") or []
+        vc = c.get("vision_config") if isinstance(c.get("vision_config"), dict) else {}
+        tc = c.get("text_config") if isinstance(c.get("text_config"), dict) else {}
+        dual_enc = None
+        if vc and tc and ("projection_dim" in c or "logit_scale_init_value" in c or (c.get("model_type") or "").lower() in ("clip", "siglip", "align", "chinese_clip", "altclip")):
+            img_sz = vc.get("image_size", "H_img"); patch = vc.get("patch_size", "P")
+            v_h = vc.get("hidden_size", "H_v"); v_l = vc.get("num_hidden_layers", "L_v"); v_heads = vc.get("num_attention_heads", "n_v")
+            v_hd = v_h // v_heads if isinstance(v_h, int) and isinstance(v_heads, int) and v_heads else "D_v"
+            n_patches = (img_sz // patch) ** 2 if isinstance(img_sz, int) and isinstance(patch, int) and patch else "N_p"
+            v_seq = n_patches + 1 if isinstance(n_patches, int) else "N_p+1"
+            t_h = tc.get("hidden_size", "H_t"); t_l = tc.get("num_hidden_layers", "L_t"); t_heads = tc.get("num_attention_heads", "n_t")
+            t_hd = t_h // t_heads if isinstance(t_h, int) and isinstance(t_heads, int) and t_heads else "D_t"
+            proj = c.get("projection_dim", vc.get("projection_dim", tc.get("projection_dim", "D_proj")))
+            dual_enc = {
+                "enabled": True,
+                "projection_dim": proj,
+                "logit_scale_init_value": c.get("logit_scale_init_value"),
+                "vision": {"input": f"[B_img,3,{img_sz},{img_sz}]", "patch_size": patch, "seq_len": v_seq, "hidden_size": v_h, "layers": v_l, "heads": v_heads, "head_dim": v_hd, "intermediate_size": vc.get("intermediate_size", "I_v"), "tokens": f"[B_img,{v_seq},{v_h}]", "projected": f"[B_img,{proj}]"},
+                "text": {"input": f"[B_txt,S_txt]", "max_position_embeddings": tc.get("max_position_embeddings", "S_max"), "vocab_size": tc.get("vocab_size", "V"), "hidden_size": t_h, "layers": t_l, "heads": t_heads, "head_dim": t_hd, "intermediate_size": tc.get("intermediate_size", "I_t"), "tokens": f"[B_txt,S_txt,{t_h}]", "projected": f"[B_txt,{proj}]"},
+                "similarity_logits": "[B_img,B_txt]",
+            }
         shape_events = source_signals.get("shape_events", [])
         return {
             "symbols": {"B":"batch", "S":"prompt_length", "S_q":"query_length", "S_k":"key_length", "S_ctx":"cached_context_length", "S_src":"source_length", "S_tgt":"target_length", "H":hidden, "V":vocab},
@@ -45,6 +65,7 @@ class ShapeAnalyzer:
             "hybrid":{"layer_types":layer_types,"layer_type_counts":{str(x):list(map(str,layer_types)).count(str(x)) for x in dict.fromkeys(map(str,layer_types))},"sliding_window":c.get("sliding_window")},
             "encoder_decoder":{"enabled":is_encdec,"encoder_layers":c.get("num_layers",c.get("num_hidden_layers","L_enc")),"decoder_layers":c.get("num_decoder_layers",c.get("num_layers","L_dec")),"encoder_input":"[B,S_src]","encoder_hidden":f"[B,S_src,{hidden}]","decoder_input":"[B,S_tgt]","cross_attention":f"Q=[B,{qh},S_tgt,{hd}]; K/V=[B,{kvh},S_src,{hd}]"},
             "moe":{"experts":experts,"top_k":topk,"shared_experts":shared_experts,"dense_intermediate_size":inter,"moe_intermediate_size":moe_inter,"shared_expert_intermediate_size":shared_inter,"first_k_dense_replace":first_k_dense,"routed_scaling_factor":routed_scale,"expert_ffn":f"[B,S,{moe_inter}]" if moe_inter is not None else None},
+            "dual_encoder":dual_enc,
             "source_shape_ops":shape_events,
             "source_shape_op_count":len(shape_events),
             "unknowns":[k for k in ("hidden_size","num_attention_heads","vocab_size") if k not in c],

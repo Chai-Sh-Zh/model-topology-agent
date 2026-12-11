@@ -15,6 +15,7 @@ CONFIG_EVIDENCE_KEYS = (
     "kv_lora_rank", "q_lora_rank", "qk_nope_head_dim", "qk_rope_head_dim",
     "v_head_dim", "sliding_window", "layer_types", "layers_block_type",
     "vision_config", "visual_config", "audio_config", "video_config", "text_config",
+    "projection_dim", "logit_scale_init_value",
 )
 
 

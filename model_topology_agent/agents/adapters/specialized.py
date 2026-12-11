@@ -34,6 +34,23 @@ class HybridAttentionAdapter(SpecialistAdapter):
         x=c.get("layer_types") or c.get("layers_block_type") or []
         return AdapterFacts(self.name,"hybrid",{"layer_types":x,"sliding_window":c.get("sliding_window")},["确认逐层类型枚举和窗口语义；未由 config 声明的注意力类型不自动生成"])
 
+class DualEncoderContrastiveAdapter(SpecialistAdapter):
+    name = "dual_encoder"
+    def supports(self,c,m,a):
+        mt=(m or "").lower(); arch=" ".join(a or []).lower(); identity=mt+" "+arch
+        known=("clip","siglip","chinese_clip","altclip","align","open_clip","clap")
+        is_known = mt in known or any(x in arch for x in ("clipmodel","siglipmodel","alignmodel","altclipmodel","chineseclipmodel","clapmodel"))
+        is_dual = "vision_config" in c and "text_config" in c and ("projection_dim" in c or "logit_scale_init_value" in c)
+        return is_known or is_dual
+    def analyze(self,c,m,a):
+        vc=c.get("vision_config") or {}; tc=c.get("text_config") or {}
+        return AdapterFacts(self.name,"dual_encoder",{
+            "projection_dim":c.get("projection_dim"),
+            "logit_scale_init_value":c.get("logit_scale_init_value"),
+            "vision_config":vc,
+            "text_config":tc,
+        },["确认 Vision/Text 池化方式（[CLS]/mean/[EOS]）、Projection 是否含 Bias 及是否使用 SigLIP Sigmoid / CLIP InfoNCE 对比损失"])
+
 class MultimodalAdapter(SpecialistAdapter):
     name = "multimodal"
     def supports(self,c,m,a):
@@ -54,7 +71,7 @@ class EncoderDecoderAdapter(SpecialistAdapter):
     def analyze(self,c,m,a):
         return AdapterFacts(self.name,"encoder_decoder",{"is_encoder_decoder":True,"num_layers":c.get("num_layers"),"num_decoder_layers":c.get("num_decoder_layers")},["确认 Encoder/Decoder 层数、Cross-Attention 分布、Mask 和共享 Embedding"])
 
-SPECIALISTS = [DeepSeekMLAAdapter(), HybridAttentionAdapter(), MultimodalAdapter(), EncoderDecoderAdapter()]
+SPECIALISTS = [DeepSeekMLAAdapter(), HybridAttentionAdapter(), DualEncoderContrastiveAdapter(), MultimodalAdapter(), EncoderDecoderAdapter()]
 
 def resolve_specialist(config: dict, model_type: str, architectures: list[str]):
     for adapter in SPECIALISTS:

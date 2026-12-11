@@ -17,6 +17,9 @@
   - Audited all 6 tabs, Prefill/Decode switching, drill-down (`stack_dense → block_dense → dense_ffn`, `stack_moe → block → ffn → route_scale`), and rendered screenshots in Google Chrome via Playwright: 0 overlaps, 0 text overflows, 0 edge hits, 0 arrow issues, 0 JS errors.
 - `Qwen/Qwen2.5-0.5B` (commit `060db6499f32faf8b98477b0a26969ef7d8b9987`):
   - Generated 4 graphs cleanly with `validation_errors: []` (regression check for dense decoder models).
+- `openai/clip-vit-large-patch14` (commit `32bd64288804d66eefd0ccbe215aa642df71cc41`):
+  - Routed to `DualEncoderContrastiveAdapter` (not misclassified as a generative VLM decoder).
+  - Generated 7 graphs (`root`, `vision_block`, `text_block`, `vision_attn`, `vision_mlp`, `text_attn`, `text_mlp`) with `validation_errors: []`, dual-tower Step 2 flow (no Decode / no KV Cache), audited in Chrome with 0 geometry or console errors.
 
 ## Adapter fixtures
 

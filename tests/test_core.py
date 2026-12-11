@@ -235,3 +235,31 @@ def test_renderer_payload_safe_when_evidence_mentions_summary(tmp_path):
     assert parsed['architectures']=='LlamaForCausalLM'
     assert parsed['facts']
 
+
+def test_clip_dual_encoder_not_misclassified_as_vlm_decoder(tmp_path):
+    from model_topology_agent.agents.shape_analyzer import ShapeAnalyzer
+    cfg={
+        "model_type":"clip","architectures":["CLIPModel"],
+        "projection_dim":768,"logit_scale_init_value":2.6592,
+        "vision_config":{"hidden_size":1024,"intermediate_size":4096,"num_attention_heads":16,"num_hidden_layers":24,"image_size":224,"patch_size":14,"hidden_act":"quick_gelu","layer_norm_eps":1e-5},
+        "text_config":{"hidden_size":768,"intermediate_size":3072,"num_attention_heads":12,"num_hidden_layers":12,"vocab_size":49408,"max_position_embeddings":77,"hidden_act":"quick_gelu","layer_norm_eps":1e-5},
+    }
+    repo=HFRepository('openai/clip-vit-large-patch14','main','32bd64288804',['config.json'],{'config.json':json.dumps(cfg)})
+    model=EvidenceCollector().run(repo); sig=SourceAnalyzer().run(model)
+    shapes=ShapeAnalyzer().run(model.config,sig)
+    topo=RuleTopologyBuilder().run(model,sig,shapes)
+    assert TopologyValidator().run(topo)==[]
+    gids={g.id for g in topo.graphs}
+    assert gids=={'root','vision_block','text_block','vision_attn','vision_mlp','text_attn','text_mlp'}
+    assert 'decoder_module' not in gids
+    root_ids={n.id for n in topo.graphs[0].nodes}
+    assert {'pixel_values','vision_encoder','visual_proj','input_ids','text_encoder','text_proj','sim_head'} <= root_ids
+    assert 'fusion' not in root_ids and 'decoder' not in root_ids
+    assert shapes['dual_encoder']['vision']['seq_len']==257
+    out=tmp_path/'clip.html'
+    ReferenceHTMLRenderer().render(topo,out)
+    html_text=out.read_text(encoding='utf-8')
+    assert '"mode": "dual_encoder"' in html_text or '"mode":"dual_encoder"' in html_text
+    assert 'Joint Contrastive' in html_text
+
+

@@ -48,7 +48,12 @@
     },
     "minicpm5-moe-step3.png": {
       "pass": true,
-      "mean_abs_diff": 0.000367,
+      "mean_abs_diff": 0.0,
+      "threshold": 0.015
+    },
+    "clip-dual-encoder-step3.png": {
+      "pass": true,
+      "mean_abs_diff": 0.0,
       "threshold": 0.015
     }
   },
@@ -333,6 +338,64 @@
       "L3 MoE 路由 / Dense FFN 内部算子拓扑": {
         "nodeCount": 7,
         "edgeCount": 7,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      }
+    },
+    "clip-dual-encoder": {
+      "L1 fixture/clip-visual · 双塔视觉-文本对比架构": {
+        "nodeCount": 13,
+        "edgeCount": 12,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 Vision ViT Block（H=1024, 16H, I=4096）": {
+        "nodeCount": 7,
+        "edgeCount": 8,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L2 Text Transformer Block（H=768, 12H, I=3072）": {
+        "nodeCount": 7,
+        "edgeCount": 8,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Vision Bidirectional MHA（16H, d=64）": {
+        "nodeCount": 8,
+        "edgeCount": 9,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Vision MLP（1024 → 4096 → 1024, QuickGELU）": {
+        "nodeCount": 4,
+        "edgeCount": 3,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Text Causal MHA（12H, d=64）": {
+        "nodeCount": 8,
+        "edgeCount": 9,
+        "overlap": [],
+        "textOverflow": [],
+        "edgeHits": [],
+        "arrowIssues": []
+      },
+      "L3 Text MLP（768 → 3072 → 768, QuickGELU）": {
+        "nodeCount": 4,
+        "edgeCount": 3,
         "overlap": [],
         "textOverflow": [],
         "edgeHits": [],
