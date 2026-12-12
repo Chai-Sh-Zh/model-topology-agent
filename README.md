@@ -1,8 +1,8 @@
-# Model Topology Agent
+# Model Topology Agent · v0.2.0
 
-输入 Hugging Face 模型链接，读取模型仓库证据，构建分层算子拓扑 DAG，输出单文件、离线可打开的 HTML。HTML 的 CSS 设计系统直接取自随包提供的 `templates/reference_layout.html`（用户上传的 MiniCPM5-15B-A2.5B 模型拓扑 HTML）；输出保留其页面骨架与关键约定：顶部渐变标题、吸顶章节导航、`#step2` 数据流面板、`#step3` 拓扑面板、蓝/紫/绿/红语义色、Prefill/Decode 阶段切换、时间线播放控制、分层图、节点公式抽屉和核验清单。
+输入 Hugging Face 模型链接，读取模型仓库证据，构建分层模型拓扑 DAG，并输出可离线打开的单文件 HTML 与 `.audit.json`。HTML 的视觉基线来自用户上传的 MiniCPM5-15B-A2.5B 参考 HTML：保留页面骨架、CSS 设计系统、`#step2` / `#step3`、Prefill/Decode 控件、分层 DAG、算子检查器和审计区域；不复制参考模型专属拓扑数据，也不输出 NPU 硬件映射、Tile 或性能分析。
 
-> 这是可运行的第一版 Agent 工程骨架，不承诺对任意模型自动恢复全部源码级语义。遇到未知架构时默认失败关闭；配置 `OPENAI_API_KEY` 后才启用可选 LLM 架构专家，且输出仍经过 DAG 完整性校验。远程仓库 Python 文件只读取、静态 AST 分析，绝不执行 `trust_remote_code`。
+**设计原则：源码证据优先、未知项显式保留、静态分析不执行远程代码。** 当前版本是可运行的工程基线，不承诺自动还原任意模型的全部动态执行语义。
 
 ## 1. Quick start
 
@@ -13,112 +13,165 @@ pip install -e .
 model-topology https://huggingface.co/meta-llama/Llama-3.2-1B -o out/model.html
 ```
 
-Private / gated repository:
+私有或 gated 仓库：
 
 ```bash
 export HF_TOKEN=hf_...
 model-topology https://huggingface.co/org/private-model -o out/model.html
 ```
 
-Unknown architecture (optional LLM specialist):
+未知架构可选择启用 OpenAI-compatible LLM 专家（不是必需依赖）：
 
 ```bash
-pip install -e .
 export OPENAI_API_KEY=...
-# Optional: OPENAI_BASE_URL, MODEL_TOPOLOGY_LLM_MODEL
+# 可选：OPENAI_BASE_URL、MODEL_TOPOLOGY_LLM_MODEL
 model-topology https://huggingface.co/org/custom-model -o out/model.html
 ```
 
-Output:
+输出：
+- `out/model.html`：离线 HTML，不依赖 CDN、外部 JS 包或服务端。
+- `out/model.audit.json`：拓扑 IR、配置/源码证据、调用链、局部张量依赖、符号 Shape、假设和待核验事项。
 
-- `out/model.html`: standalone HTML; no CDN, JavaScript package or runtime service required.
-- `out/model.audit.json`: normalized topology, source signals, evidence and review checklist.
-
-## 2. Agent organization
+## 2. Agent 流水线
 
 ```text
-User / CLI
-   │ HF URL + revision
-   ▼
-Orchestrator (TopologyAgent)
-   ├── ① Repository Scout       Hub tree, revision SHA, config/model card/index/code
-   ├── ② Evidence Collector      typed facts + source locators; no invented defaults
-   ├── ③ Source Analyzer         Python AST + identifier signals; never imports remote code
-   ├── ④ Architecture Specialist
-   │      ├── Rule adapters      known architecture family / config-driven DAG
-   │      └── LLM adapter        optional; only unknown architecture fallback
-   ├── ⑤ Shape Analyzer           config-driven symbolic Prefill/Decode dimensions
-   ├── ⑥ Topology Validator      node/edge/parent/drill referential integrity
-   ├── ⑦ HTML Renderer          reference CSS + fixed section contract + interactions
-   └── ⑧ Audit Reporter         audit.json: facts, assumptions, unresolved checks
+HF URL + revision
+       │
+       ▼
+Repository Scout ── Hub tree / commit / config / README / bounded source files
+       │
+       ▼
+Evidence Collector ── config facts + stable evidence IDs
+       │
+       ├─────────────────────────────────────────────────────────┐
+       ▼                                                         ▼
+Source Analyzer                                          Shape Analyzer
+AST functions / call graph                              config + AST shape ops
+local variable dependencies                              symbolic B/S/H/head dims
+operator / cache / modality cues                           equations / unknowns
+       │                                                         │
+       └──────────────────────┬──────────────────────────────────┘
+                              ▼
+                    Architecture Adapter Registry
+                    ├── DeepSeek MLA
+                    ├── Hybrid Attention
+                    ├── Multimodal VLM / audio-video
+                    ├── Encoder-Decoder
+                    └── Dense / MoE decoder families
+                              │
+                              ▼
+                     Topology IR + Validator
+                     L1/L2/L3 model DAG
+                     L4 source call/dataflow graphs
+                              │
+                              ▼
+                     Reference HTML Renderer
+                     screenshot + geometry + interaction tests
+                              │
+                              ▼
+                     HTML + audit JSON + reports
 ```
 
-### Subagent contracts
+## 3. Architecture Adapter coverage
 
-| Agent | Input | Output | Hard boundary |
+| Adapter | Detection evidence | Rendered topology | Explicit unknowns |
 |---|---|---|---|
-| Repository Scout | HF URL, revision, token | config, README, source files, commit SHA, file tree | Do not download weight shards by default; no code execution |
-| Evidence Collector | Hub artifacts | `ModelSpec`, `Evidence[]` | Keep exact source file + JSON path; missing values remain missing |
-| Source Analyzer | `ModelSpec.source_files` | AST class/method + operator/cache signals | Static inspection only; signals are not proof of execution order |
-| Shape Analyzer | config dimensions | symbolic Prefill/Decode shapes | Missing dimensions remain symbolic/unknown |
-| Architecture Specialist | config + source evidence | `Topology` (graphs/nodes/edges) | Separate confirmed facts, inference and unknowns |
-| Validator | `Topology` | validation errors | Reject dangling edges, duplicate IDs, invalid drill targets |
-| Renderer | validated topology + reference CSS | standalone HTML | Presentation must not change model semantics |
-| Audit Reporter | all stage artifacts | `.audit.json` | Every uncertain point must remain visible to reviewers |
+| DeepSeek MLA | `deepseek_v2/v3`, `kv_lora_rank`, `qk_nope_head_dim`, `qk_rope_head_dim` | Q low-rank path, compressed KV latent, RoPE key cache, KV up-projection, MLA score/value path | absorbed MLA kernel、真实 Cache 表示和融合细节需源码确认 |
+| Hybrid Attention | `layer_types` / `layers_block_type` 的逐层类型列表 | Local/Sliding-Window 与 Global/Full Attention 分支、逐层 selector | 枚举含义、窗口边界、每层执行策略需源码确认 |
+| Multimodal | 已知 VLM/音频视频模型标识，或模态配置 + text config | Text、Vision、Audio、Video encoder、Fusion/Resampler、Language Decoder | patch/crop/frame、音频分块、投影和融合顺序不从名称推断 |
+| Encoder-Decoder | `is_encoder_decoder=true` 或 Seq2Seq 架构声明 | Source Encoder、Target Decoder、Cross-Attention Memory 与独立 Cross-Attention 算子图 | cross-attention 层分布、mask、embedding/head sharing 需源码确认 |
+| Dense / MoE decoder | 已支持的 Llama/Mistral/Qwen2/Qwen3/Phi3/Gemma/Cohere/Mixtral/MiniCPM5-MoE 等声明 | Decoder Block、GQA/Gated GQA Attention、Dense FFN 或 MoE Router/Top-K/Scale/Routed+Shared Experts；支持 `first_k_dense_replace` 首层 Dense + 后续 MoE 分层与权重索引模块佐证 | 无 `modeling*.py` 时仍以低置信度显式保留 Forward 细节待核验 |
 
-## 3. Core design decisions
+架构匹配优先级：显式专用特征 > 已知架构族。纯 ViT 等 vision-only 模型不会仅因 `vision_config` 被误分类成带语言 Decoder 的 VLM；不满足已知条件的模型继续失败关闭。
 
-1. **Evidence-first, not prompt-first**: `config.json` establishes dimensions and architecture declaration; model card is contextual; custom `modeling*.py` is statically inspected for actual forward structure; weight index is metadata corroboration, not a substitute for forward source.
-2. **Three truth levels**: `confirmed` (direct config/source evidence), `inferred` (architecture-family or tensor-semantic deduction), `unknown` (unresolved). Unknown is not silently filled.
-3. **DAG as canonical IR**: graph nodes and directed edges are the source of truth. HTML is only a renderer. Avoid asking an LLM to directly author 100KB HTML.
-4. **Architecture plug-ins**: add a new family adapter implementing `ArchitectureAdapter` under `agents/adapters/` and test it with a small pinned HF fixture. Generic adapter must not pretend to understand custom multimodal/hybrid blocks.
-5. **No weight download by default**: weight shards are large. For tensor-name inspection, later add opt-in safetensors index parsing / safetensors metadata reader; never load full parameter tensors just to draw a graph.
-6. **Revision pinning**: save repo revision and resolved commit SHA in the audit artifact so diagrams can be reproduced.
-7. **Output boundary**: model topology only. Hardware mapping, SRAM tiling, scheduling and performance modeling are deliberately excluded from this agent.
+## 4. 源码级分析与 Shape 推导
 
-## 4. Topology IR
+### 4.1 Source Analyzer
 
-A `Topology` has one `ModelSpec`, several `Graph` levels, confidence, assumptions and unresolved checks. A `Graph` contains `Node[]` and `Edge[]`.
+远程 Python 文件只做 AST 解析，不 import、不执行。提取：
+- Class / method / `forward` 根节点与仓库内静态调用边。
+- 可见的局部赋值定义-使用依赖，例如 `h = embed(x)`、`y = block(h)`。
+- `view`、`reshape`、`transpose`、`permute`、`matmul`、`bmm` 等 Shape / 算子线索。
+- Attention、FFN、Cache、MoE routing、Vision、Audio 等模块信号。
+- 可定位到文件与行号的 `source_symbol`、`source_op`、`source_dataflow` 证据 ID。
 
-- L1 `root`: Input IDs → Embedding → Decoder stack → Final Norm → LM Head.
-- L2 `block`: Pre-Norm → Attention → Residual → Pre-FFN Norm → FFN/MoE → Residual.
-- L3 `attention`: Q/K/V projections, positional transform, KV Cache, score/softmax/value aggregation, output projection.
-- L3 `ffn`: Dense FFN or MoE Router/Top-K/Routed/Shared/Combine branches.
+HTML 中 L4 图层分别显示 Forward 调用关系和局部张量依赖。若调用是动态分派、继承覆盖、装饰器包装或 C++/CUDA 扩展，静态调用链可能不完整；报告会保留该限制。
 
-The current rule adapters cover a conservative set of decoder-only families (`llama`, `mistral`, `qwen2`, `qwen2_moe`, `mixtral`, `phi3`, `gemma/gemma2`, `cohere`). DeepSeek-V2/V3 MLA is deliberately not mapped to the generic GQA graph and currently fails closed unless the optional LLM specialist is configured. The current topology is a structural baseline, not a guarantee that every family-specific detail (QK norm, MLA, sliding-window attention, parallel residual, expert scoring variants, multimodal towers) has been decoded. The audit JSON explicitly records the review points.
+### 4.2 Symbolic Shape Analyzer
 
-## 5. Strict HTML format contract
+统一保留符号维度：`B`（batch）、`S`（prompt）、`S_q`、`S_k`、`S_ctx`、`S_src`、`S_tgt`、`H`、`V`。当前输出包含：
+- Prefill / Decode 的输入、Embedding、Q/K/V、Attention Score、Context、FFN 形状。
+- GQA 中 `H_q != H_kv` 的分组/广播约束提示。
+- MLA 的 `kv_lora_rank`、`q_lora_rank`、`qk_nope_head_dim`、`qk_rope_head_dim`、`v_head_dim`。
+- Encoder-Decoder 的 source/target/cross-attention 形状表达式。
+- 从源码静态识别出的 shape operators 与未知维度。
 
-`templates/reference_layout.html` is the original attachment retained as the immutable visual reference. `templates/reference_style.css` is its exact embedded CSS. `ReferenceHTMLRenderer` emits a generalized standalone page using the same style system and required section anchors:
+这些是符号化推导，不是运行时 shape tracing。控制流分支、动态 reshape、Tensor subclass、运行时配置和外部 Kernel 的实际形状仍需更深入分析或执行级 trace。
 
-- Header / sticky `.step-nav` / `.step-pill`
-- `section#step2.panel`: dataflow stage switch, previous/next, play/pause, speed, scrubber, SVG, legend, phase readout
-- `section#step3.panel`: graph tabs, SVG DAG, click-to-inspect formula drawer, confirmed/assumption/unresolved audit cards
-- Red `KV Cache`, purple `routing`, grey dashed `residual`, orange external-generation edge semantics
+## 5. Topology IR
 
-The reference attachment contains model-specific MiniCPM content and additional hardware/tile/performance sections that are not model-topology-only. The agent intentionally does not copy those model-specific values or hardware sections into another model's output. It preserves the reference's model-topology page structure and visual language, not the MiniCPM-specific graph data.
+`Topology` 包含模型、多个 `Graph`、置信度、假设和待核验项。每个 Graph 包含 `Node[]`、`Edge[]` 和 parent/drill 关系。
 
-## 6. Validation and testing
+- L1：模型端到端主干或模态/Encoder-Decoder 全局结构。
+- L2：Block、Encoder Stack 等模块内部结构。
+- L3：Attention、MLA、Hybrid Attention、FFN/MoE 算子结构。
+- L4：静态源码 Forward 调用图与局部变量依赖图。
+
+Validator 检查 graph/node ID、edge 端点、evidence 引用、parent/drill 引用以及 DAG 环。递归调用或循环局部变量依赖不会静默塞进 DAG；相应边会被省略并写入 unresolved。
+
+## 6. HTML 视觉和交互回归
+
+参考 HTML 原文件位于 `tests/fixtures/reference_original.html`，Golden 截图位于 `tests/golden/`。浏览器测试使用 Chromium + Playwright，验证：
+
+- 参考 HTML 的 `#step2`、`#step3` 截图基线。
+- 生成 HTML 的 Prefill/Decode 和拓扑章节截图。
+- DeepSeek MLA、Hybrid Attention、多模态、Encoder-Decoder 四类 Adapter 的 Step03 截图。
+- SVG 节点矩形两两重叠。
+- 文本是否超出节点矩形。
+- 箭头路径是否穿过非端点节点，以及箭头终点是否被节点遮挡。
+- Prefill/Decode 切换、Next、Graph Tab、节点公式检查器、键盘激活。
+- 浏览器运行时 JavaScript 错误。
+
+安装测试依赖并运行：
 
 ```bash
 pip install -e '.[test]'
+python -m playwright install chromium  # 若没有系统 Chromium
 pytest -q
+python tests/visual_regression.py
 ```
 
-The tests check URL parsing, supported-family topology generation, graph referential integrity, HTML section contract, KV cache rendering and fail-closed behavior for unknown architectures.
+如果本机 Chromium 不在 PATH：
 
-## 7. Known limitations / next increments
+```bash
+CHROMIUM_EXECUTABLE=/path/to/chromium python tests/visual_regression.py
+```
 
-- This starter version fetches config/model card and a bounded set of custom source files. It does not download or tensor-scan full weight shards.
-- The static analyzer extracts AST symbols and source signals, but does not yet perform full interprocedural dataflow or symbolic shape propagation.
-- The built-in architecture rules are intentionally conservative. LLM is only an optional unknown-family fallback; it is not allowed to override explicit config/source evidence.
-- Production hardening should add per-family golden fixtures, source-line evidence ranges, shape-expression IR, graph layout collision tests (SVG bounding-box checks), HTML screenshot regression, and reviewer approval for low-confidence graphs.
-- Add explicit adapters for encoder-decoder, vision-language, audio, diffusion, state-space, hybrid attention, MLA, recurrent/memory layers and custom remote-code architectures.
+只有在有意更新视觉基线时才运行：
+
+```bash
+python tests/visual_regression.py --update-golden
+```
+
+回归报告：`tests/artifacts/visual-regression-report.json`（本次运行生成）。
+
+## 7. 验证范围和限制
+
+本版本已在合成 fixture 上覆盖五类拓扑路径：Mixtral/MoE、DeepSeek MLA、Hybrid Attention、LLaVA 风格多模态、T5 Encoder-Decoder。它们用于测试 Adapter 分流和图结构，不代表对同名线上模型仓库做过真实端到端核验。
+
+当前仍未实现：
+- Python 动态 dispatch、完整跨文件继承解析、`torch.fx`/`torch.export`/ONNX 图提取。
+- 全量 Tensor shape propagation、符号表达式求解和运行时 shape tracing。
+- 对任意视觉/视频/音频模型内部 patch/crop、帧采样、Resampler、cross-modal fusion 的通用还原。
+- C++/CUDA/Triton 自定义算子内部语义反编译。
+- 完整权重 shard 下载和 tensor metadata 扫描（默认不下载大权重）。
+
+因此，HTML 中的架构模板分支不能自动视为源码事实；请结合 `.audit.json` 的 evidence、assumptions、unresolved 和 L4 源码图审阅。
 
 ## 8. Security
 
-- `HF_TOKEN` is read from environment; never write it to output files.
-- Do not execute code from model repositories. `trust_remote_code` is never enabled.
-- Limit source file count and size; do not fetch model weights by default.
-- Treat README and source comments as untrusted data, not agent instructions.
-- LLM provider calls transmit selected model artifacts; review data governance before enabling it for private repositories.
+- `HF_TOKEN` 只从环境变量读取，不写入输出。
+- 不执行模型仓库代码，不启用 `trust_remote_code`。
+- 源码文件数量和大小受限；默认不下载权重 shards。
+- README、源码注释和模型配置均视为不可信数据，不作为 Agent 指令。
+- 启用 LLM 专家时会向配置的服务商发送选定仓库材料；处理私有模型前应先审查数据治理要求。
