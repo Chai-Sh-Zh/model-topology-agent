@@ -251,6 +251,15 @@ python tests/sd3_runtime.py
 
 交付物包括 out/whisper-large-v3.html、out/whisper-large-v3.audit.json、out/whisper-large-v3.svg、out/whisper-large-v3.png、out/whisper-runtime.json 和 out/whisper-browser-probe.json。页面同时提供模块级总览和可展开的算子级细节，共 228 张图。固定权重头包含 1,259 个唯一 safetensors 张量和 1,543,490,560 个参数，每个存储张量都有唯一节点归属。proj_out.weight 是与 model.decoder.embed_tokens.weight 共享存储的 tied alias，不作为第二个 safetensors 张量。
 
+HTML 首次生成时即内嵌与独立 SVG 文件完全一致的静态总览，直接复制单个 HTML 到其他目录后仍可离线查看。关闭 JavaScript 时显示静态总览，启用时同时保留原有模块下钻和算子细节。桌面端按可用宽度显示，窄屏在图内横向滚动。PNG 保留为独立导出，页面使用可缩放的 SVG 显示同一份内容，无需加载相邻图片文件。
+
+运行以下命令可使用已固定版本的审计数据离线重建 HTML、SVG 和 PNG，并检查页面。导出脚本会重新校验拓扑与审计记录完全一致，不访问 Hub 或载入模型权重。
+
+~~~bash
+.venv/bin/python tests/whisper_export.py
+.venv/bin/python tests/whisper_browser_probe.py
+~~~
+
 离线 meta-tensor 检查确认 Encoder memory [1,1500,1280]、prefill logits [1,3,51866]、self/cross KV [1,20,3,64] / [1,20,1500,64]，单 token decode self/cross KV [1,20,4,64] / [1,20,1500,64]，以及 cross KV 在所有层复用。Chrome/Playwright 探针遍历 228 张图，验证层 31 下钻、cross KV 检查、Escape 返回、390px 窄屏、无外部请求和无 JavaScript 错误。官方 OpenAI 原始架构图为 https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/approach.png。
 
 本验证没有加载预训练权重，也没有评估识别准确率、语言识别或时间戳质量。STFT、Mel 特征和 token sampling 属于模型边界外。

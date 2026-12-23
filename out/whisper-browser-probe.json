@@ -2058,6 +2058,16 @@
     }
   },
   "pass": true,
-  "html_sha256": "19f3a390179457dd0a746fa27a4fed58cdf18b9e7cc0c920fd2e8901ac8610b9",
+  "inline_overview": {
+    "svg_sha256": "b1f1fb789623cdf88bfc16c91023586a52d22a8b633302561b550d11b9e013ac",
+    "standalone_without_js": true,
+    "visible_with_js": true,
+    "scrollable_at_390px": true,
+    "scrollable_without_js": true,
+    "fits_desktop": true,
+    "detail_link_works": true,
+    "standalone_request_count": 1
+  },
+  "html_sha256": "e7c7ef3ecfb48bb5769777d40ab4121cc2e4688f7f06622bef9cee31af4baa6e",
   "audit_sha256": "4fbe8220fe38b6c5a14b67562383acd963102a09f181e795d26561a64f73ecb5"
 }

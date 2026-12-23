@@ -94,7 +94,7 @@ Browser: `/usr/bin/google-chrome` via Playwright, viewport 1600×1000.
 
 Transformers 4.57.3 与 PyTorch 2.8.0+cpu 的离线 meta-tensor 检查通过，确认 encoder memory [1,1500,1280]、prefill logits [1,3,51866]、self KV [1,20,3,64]、cross KV [1,20,1500,64]、单 token decode self KV [1,20,4,64]、全部层的 cross KV 复用，以及 tied proj_out.weight alias。该检查没有载入预训练数值。
 
-Chrome/Playwright 探针对全部 228 张图检查节点重叠、文本溢出、边穿越节点和箭头端点，均通过。探针还验证第 31 层下钻、cross KV 证据检查、Escape 返回、390px 窄屏、仅本地 HTML 请求以及零 JavaScript 错误。全套测试为 225 passed，compileall 与 git diff --check 通过。复现命令如下。
+Chrome/Playwright 探针对全部 228 张图检查节点重叠、文本溢出、边穿越节点和箭头端点，均通过。探针还验证第 31 层下钻、cross KV 证据检查、Escape 返回、390px 窄屏、仅本地 HTML 请求以及零 JavaScript 错误。本轮修复后的全套测试为 230 passed，修改的 Python 文件通过 Ruff 检查，compileall 与 git diff --check 通过。复现命令如下。
 
 ~~~bash
 .venv/bin/python -m model_topology_agent.cli \
@@ -108,7 +108,17 @@ Chrome/Playwright 探针对全部 228 张图检查节点重叠、文本溢出、
 .venv/bin/pytest -q
 ~~~
 
-产物 SHA-256 为 HTML 19f3a390179457dd0a746fa27a4fed58cdf18b9e7cc0c920fd2e8901ac8610b9、audit 4fbe8220fe38b6c5a14b67562383acd963102a09f181e795d26561a64f73ecb5、SVG 06fc09930452f39fb55d45bd791b4aeb9b0141451dbdb283691524d855dbe3cf、PNG dea6a6ccde32100a4b17e0d5d04fa5cf1c158451f8ff68a1c6e4f8c46f36b246。本验证不评估识别准确率、语言选择或时间戳质量。STFT/Mel 提取和 token sampling 均在可学习网络图边界之外。
+产物 SHA-256 为 HTML e7c7ef3ecfb48bb5769777d40ab4121cc2e4688f7f06622bef9cee31af4baa6e、audit 4fbe8220fe38b6c5a14b67562383acd963102a09f181e795d26561a64f73ecb5、SVG b1f1fb789623cdf88bfc16c91023586a52d22a8b633302561b550d11b9e013ac、PNG dea6a6ccde32100a4b17e0d5d04fa5cf1c158451f8ff68a1c6e4f8c46f36b246。本验证不评估识别准确率、语言选择或时间戳质量。STFT/Mel 提取和 token sampling 均在可学习网络图边界之外。
+
+### Whisper HTML 内嵌 SVG 修复验证
+
+原模板只包含 JavaScript 绘制的交互图容器，独立 SVG 和 PNG 没有插入 HTML。SVG 又由导出脚本在 HTML 生成后才写出，因此相邻图片存在也不会自动显示。修复将总览生成逻辑移到包内共享模块，首次渲染就生成 SVG，并将同一份标记同时写入 HTML 和同名 SVG 文件。已有或过期的相邻 SVG 不参与读取。导出脚本复用生产渲染器，从已有审计记录离线重建三个展示文件。
+
+本轮保留原有交互图，新增静态总览与算子细节跳转入口。SVG 样式限定在总览内，避免影响交互图。PNG 继续作为独立导出，无需在页面中重复嵌入相同的位图内容。禁用 JavaScript 时隐藏空的交互区域，静态总览仍可见。桌面端缩放到容器宽度，390px 窄屏在总览内部横向滚动。
+
+新增 5 项回归测试覆盖首次生成、覆盖旧文件、revision 更新、权重头证据缺失或不匹配、可选元数据缺失及模型名转义。浏览器探针检查内嵌标记与独立 SVG 完全一致，只复制 HTML 到临时目录且禁用 JavaScript 时可见，启用时仍可操作 228 张分层图。两个模式均验证 390px 横向滚动到词表输出，页面整体无横向溢出。探针只观察到 HTML 自身的文件请求，外部资源请求与 JavaScript 错误均为零。
+
+本轮直接使用已采集的固定 revision 审计数据，重建前验证拓扑与原审计记录完全一致，audit SHA-256 保持不变。PNG 已重新导出，其 SHA-256 也保持不变。Whisper 离线 meta-tensor 验证已重跑通过，检查模块结构、张量形状与缓存复用，不载入预训练数值，也不评估识别质量。
 
 ## SD3.5 Large topology validation · 2026-12-23
 

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120" lang="zh-CN" role="img" aria-labelledby="title description">
-<title id="title">Whisper large-v3 模型拓扑</title>
-<desc id="description">32 层双向编码器生成音频记忆。32 层因果解码器的每一层通过交叉注意力读取音频，输出词表 logits。</desc>
-<style>text{font-family:Inter,Arial,'Noto Sans CJK SC','Microsoft YaHei',sans-serif}.data{font-family:'DejaVu Sans Mono',monospace}</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120" lang="zh-CN" role="img" class="whisper-overview" aria-labelledby="overview-title overview-description">
+<title id="overview-title">Whisper large-v3 模型拓扑</title>
+<desc id="overview-description">32 层双向编码器生成音频记忆。32 层因果解码器的每一层通过交叉注意力读取音频，输出词表 logits。</desc>
+<style>.whisper-overview text{font-family:Inter,Arial,'Noto Sans CJK SC','Microsoft YaHei',sans-serif}.whisper-overview .data{font-family:'DejaVu Sans Mono',monospace}</style>
 <rect width="1800" height="1120" fill="#f8fafc"/>
 <defs>
 <marker id="a006d68" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#006d68"/></marker>

@@ -1,20 +1,20 @@
 """Offline architecture contracts for the pinned Whisper large-v3 topology."""
-from copy import deepcopy
-import hashlib
 import json
 import sys
+from copy import deepcopy
 from math import prod
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
 from model_topology_agent.agents.collector import EvidenceCollector
+from model_topology_agent.agents.renderer import ReferenceHTMLRenderer
 from model_topology_agent.agents.shape_analyzer import ShapeAnalyzer
 from model_topology_agent.agents.source_analyzer import SourceAnalyzer
 from model_topology_agent.agents.topology_builder import RuleTopologyBuilder
 from model_topology_agent.agents.validator import TopologyValidator
 from model_topology_agent.hf_source import HFRepository
-from model_topology_agent.safetensors_header import parse_header
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
@@ -47,6 +47,75 @@ def graph_map(topology):
 
 def node_map(graph):
     return {node.id: node for node in graph.nodes}
+
+
+def test_whisper_html_inlines_exported_svg_on_first_render_and_rerender(tmp_path):
+    _, _, topology = build()
+    renderer = ReferenceHTMLRenderer()
+    path = tmp_path / "nested" / "custom-name.html"
+    renderer.render(topology, path)
+    svg = path.with_suffix(".svg").read_text(encoding="utf-8")
+    root = ElementTree.fromstring(svg)
+    assert root.tag == "{http://www.w3.org/2000/svg}svg"
+    assert root.find("{http://www.w3.org/2000/svg}title").text == "Whisper large-v3 模型拓扑"
+    assert MODEL in svg and COMMIT[:12] in svg
+    assert {"[B,128,3000]", "[B,1500,1280]", "[B,T,51866]"} <= set(root.itertext())
+    page = path.read_text(encoding="utf-8")
+    assert page.count(svg) == 1
+    assert page.index('id="staticOverview"') < page.index(svg) < page.index('id="rootCanvas"')
+    assert 'id="graphCanvas"' in page
+    path.with_suffix(".svg").write_text("<svg><text>stale</text></svg>", encoding="utf-8")
+    renderer.render(topology, path)
+    assert path.read_text(encoding="utf-8") == page
+    assert path.with_suffix(".svg").read_text(encoding="utf-8") == svg
+
+
+def test_whisper_overview_rerender_refreshes_revision_and_header_evidence(tmp_path):
+    model, _, topology = build()
+    renderer = ReferenceHTMLRenderer()
+    path = tmp_path / "refresh.html"
+    renderer.render(topology, path)
+    assert "已核对" in path.with_suffix(".svg").read_text(encoding="utf-8")
+    model.commit = "b" * 40
+    renderer.render(topology, path)
+    svg = path.with_suffix(".svg").read_text(encoding="utf-8")
+    assert model.commit[:12] in svg and COMMIT[:12] not in svg
+    assert "1,543,490,560" not in svg and "已核对" not in svg
+    assert path.read_text(encoding="utf-8").count(svg) == 1
+
+
+def test_whisper_overview_uses_current_evidence_without_a_weight_header(tmp_path):
+    model, _, topology = build(with_header=False)
+    model.commit = "a" * 40
+    model.repo_id = "demo/whisper-large-v3"
+    path = tmp_path / "config-only.html"
+    ReferenceHTMLRenderer().render(topology, path)
+    svg = path.read_text(encoding="utf-8").split('<svg ', 1)[1].split('</svg>', 1)[0]
+    assert model.repo_id in svg and model.commit[:12] in svg
+    assert COMMIT[:12] not in svg
+    assert "1,543,490,560" not in svg and "已核对" not in svg
+
+
+def test_whisper_overview_supports_missing_optional_metadata(tmp_path):
+    model, _, topology = build(with_header=False)
+    model.commit = ""
+    model.config.pop("preprocessor_config")
+    path = tmp_path / "config-only.html"
+    ReferenceHTMLRenderer().render(topology, path)
+    svg = path.with_suffix(".svg").read_text(encoding="utf-8")
+    assert path.read_text(encoding="utf-8").count(svg) == 1
+    assert MODEL in svg and "[B,128,3000]" in svg
+    assert "HF " not in svg and "已核对" not in svg
+
+
+def test_whisper_inline_overview_escapes_untrusted_model_names(tmp_path):
+    model, _, topology = build(with_header=False)
+    model.repo_id = 'demo/<script>alert("model")</script>'
+    path = tmp_path / "escaped.html"
+    ReferenceHTMLRenderer().render(topology, path)
+    svg = path.with_suffix(".svg").read_text(encoding="utf-8")
+    assert "<script>" not in svg and "&lt;script&gt;" in svg
+    assert model.repo_id in "".join(ElementTree.fromstring(svg).itertext())
 
 
 def test_fixture_matches_the_fixed_whisper_large_v3_revision():
@@ -87,7 +156,7 @@ def test_full_header_tensor_owners_and_evidence_are_accounted_for():
 
 
 def test_audio_path_shapes_encoder_memory_and_decoder_logits():
-    model, facts, topology = build()
+    _, facts, topology = build()
     assert facts["whisper"]["input_features"] == "[B,128,3000]"
     assert facts["whisper"]["memory"] == "[B,1500,1280]"
     graphs = graph_map(topology)

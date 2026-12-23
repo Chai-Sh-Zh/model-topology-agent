@@ -6,13 +6,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
 <title>$title · Whisper 模型拓扑</title>
 <style>$style</style>
+<noscript><style>#dims,#rootCanvas,#detail-panel,.overview-link{display:none}</style></noscript>
 </head>
 <body>
 <header class="top"><div class="brand">WHISPER / 模型拓扑</div><div class="repo"><strong>$title</strong><span id="commit"></span></div><div id="status" class="status">离线静态页面</div></header>
 <main>
 <section class="panel overview" id="overview-panel">
-  <div class="section-head"><div><h1>Whisper large-v3 · 模块级概览</h1><p>语音波形经外部特征提取后，进入 32 层音频编码器。因果解码器读取编码器 memory 生成文本 token。</p></div><span class="pill" id="dims"></span></div>
+  <div class="section-head"><div><h1>Whisper large-v3 · 模块级概览</h1><p>语音波形经外部特征提取后，进入 32 层音频编码器。因果解码器读取编码器 memory 生成文本 token。 <a class="overview-link" href="#detail-panel">查看算子细节 ↓</a></p></div><span class="pill" id="dims"></span></div>
   <div class="boundary"><span>外部预处理</span><b>→</b><span>Encoder</span><b>→</b><span>Encoder memory</span><b>→</b><span>Causal Decoder</span><b>→</b><span>Vocabulary logits</span></div>
+  <div id="staticOverview" class="svg-scroll" role="region" tabindex="0" aria-label="Whisper 静态模型拓扑总览">$static_overview</div>
   <div id="rootCanvas" class="svg-scroll"></div>
   <p class="note"><b>边界说明</b> STFT、Mel 滤波器组、对数归一化与采样/解码策略属于模型边界外。图中明确区分 Decoder self-attention KV cache 与 encoder-decoder cross-attention 的 audio K/V cache。</p>
 </section>

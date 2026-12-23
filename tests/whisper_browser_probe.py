@@ -3,11 +3,13 @@ import json
 import os
 import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = ROOT / "out/whisper-large-v3.html"
+SVG = HTML.with_suffix(".svg")
 AUDIT = ROOT / "out/whisper-large-v3.audit.json"
 OUT = ROOT / "out/whisper-browser-probe.json"
 
@@ -28,17 +30,63 @@ CHECK_GEOMETRY = r"""(svg, graph) => {
 }""";
 
 
+def check_overview(page):
+    svg = page.locator("#staticOverview > svg")
+    assert svg.count() == 1 and svg.is_visible()
+    assert "Whisper large-v3" in svg.locator("title").text_content()
+    labels = svg.locator("text").all_text_contents()
+    assert {"[B,128,3000]", "[B,1500,1280]", "[B,T,51866]"} <= set(labels)
+    assert svg.get_by_text("Whisper large-v3", exact=True).is_visible()
+
+
+def check_narrow_overview(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+    check_overview(page)
+    overview = page.locator("#staticOverview")
+    assert overview.evaluate(
+        "el => el.scrollWidth > el.clientWidth && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)"
+    )
+    overview.evaluate("el => el.scrollLeft = el.scrollWidth")
+    assert overview.evaluate("el => el.scrollLeft > 0")
+    assert overview.locator("svg").get_by_text("[B,T,51866]", exact=True).evaluate(
+        "node => { const r = node.getBoundingClientRect(); const p = node.closest('#staticOverview').getBoundingClientRect(); return r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom; }"
+    )
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def main():
+    assert HTML.read_bytes().count(SVG.read_bytes().strip()) == 1
     report = {"errors": [], "requests": [], "graphs": {}}
     with sync_playwright() as pw:
         executable = os.getenv("CHROMIUM_EXECUTABLE") or shutil.which("google-chrome") or shutil.which("chromium")
         browser = pw.chromium.launch(executable_path=executable)
+        with TemporaryDirectory() as folder:
+            standalone = Path(folder) / HTML.name
+            shutil.copyfile(HTML, standalone)
+            static = browser.new_page(offline=True, java_script_enabled=False,
+                                      viewport={"width": 1600, "height": 1000})
+            requests = []
+            static.on("request", lambda req: requests.append(req.url))
+            static.goto(standalone.as_uri())
+            check_overview(static)
+            assert not static.locator("#detail-panel").is_visible()
+            check_narrow_overview(static)
+            assert requests == [standalone.as_uri()]
+            static.close()
+
         page = browser.new_page(offline=True, viewport={"width": 1600, "height": 1000})
         page.on("request", lambda req: report["requests"].append(req.url))
         page.on("pageerror", lambda error: report["errors"].append(str(error)))
         page.on("console", lambda message: report["errors"].append(message.text) if message.type == "error" else None)
         page.goto(HTML.as_uri())
         page.wait_for_timeout(250)
+        check_overview(page)
+        assert page.locator("#staticOverview").evaluate("el => el.scrollWidth === el.clientWidth")
+        page.locator(".overview-link").click()
+        assert page.locator("#graphCanvas").evaluate(
+            "node => { const r = node.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }"
+        )
+        assert page.locator('#rootCanvas svg[data-graph-id="root"]').is_visible()
         assert page.locator("#graphCount").text_content().startswith("228")
         assert page.locator("#tabs button").count() == 4
         graphs = {item["id"]: item for item in json.loads(page.locator("#model-data").text_content())["graphs"]}
@@ -76,18 +124,22 @@ def main():
         assert page.locator("#nodeEvidence").text_content().strip()
         page.keyboard.press("Escape")
         assert page.locator("#graphCanvas svg").get_attribute("data-graph-id") == "decoder_block_31"
-        page.set_viewport_size({"width": 390, "height": 844})
         page.locator('#tabs button[data-view="root"]').click()
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        check_narrow_overview(page)
         browser.close()
-    report["pass"] = not report["errors"]
+    report["pass"] = not report["errors"] and report["requests"] == [HTML.as_uri()]
     report.update(
+        inline_overview={"svg_sha256": hashlib.sha256(SVG.read_bytes()).hexdigest(),
+                         "standalone_without_js": True, "visible_with_js": True,
+                         "scrollable_at_390px": True, "scrollable_without_js": True,
+                         "fits_desktop": True, "detail_link_works": True,
+                         "standalone_request_count": len(requests)},
         html_sha256=hashlib.sha256(HTML.read_bytes()).hexdigest(),
         audit_sha256=hashlib.sha256(AUDIT.read_bytes()).hexdigest(),
     )
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    assert report["pass"] and report["requests"] == [HTML.as_uri()]
+    assert report["pass"]
 
 
 if __name__ == "__main__":
