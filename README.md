@@ -212,3 +212,35 @@ python tests/vit_runtime.py out/vit-base-patch16-224.audit.json \
 - 源码文件数量和大小受限；默认不下载权重 shards。
 - README、源码注释和模型配置均视为不可信数据，不作为 Agent 指令。
 - 启用 LLM 专家时会向配置的服务商发送选定仓库材料；处理私有模型前应先审查数据治理要求。
+
+### 7.2 Stable Diffusion 3.5 Large 拓扑
+
+目标为 `stabilityai/stable-diffusion-3.5-large`，固定提交为 `371acb7e6e7999a3f8b9e17e4582105f3633a0ef`。离线页面支持流水线概览、三路文本条件拼接、MMDiT、联合注意力、最后一层、FlowMatch 调度及 VAE 解码的分层查看，并提供节点形状和证据。
+
+在拥有官方仓库访问权限并设置 HF_TOKEN 的环境中，可以直接生成。
+
+~~~bash
+model-topology https://huggingface.co/stabilityai/stable-diffusion-3.5-large \
+  --revision 371acb7e6e7999a3f8b9e17e4582105f3633a0ef \
+  --output out/stable-diffusion-3.5-large.html
+~~~
+
+本次环境的官方文件下载端点返回 HTTP 401。为完成可视化，仓库提供显式的本地元数据快照。快照中的 7 份配置和 Transformer 权重索引取自固定版本公开副本，并逐项核对了官方固定提交公开文件树中的 Git blob OID。快照记录原始内容、SHA-256、Git blob OID、源 URL 及版本。生成时会再次校验本地完整性。获取记录保存在未签名的 JSON 中，可用单独脚本重新访问来源核对。
+
+~~~bash
+model-topology https://huggingface.co/stabilityai/stable-diffusion-3.5-large \
+  --revision 371acb7e6e7999a3f8b9e17e4582105f3633a0ef \
+  --metadata-snapshot examples/sd35-large.metadata.json \
+  --output out/stable-diffusion-3.5-large.html
+python tests/sd3_provenance.py
+python tests/sd3_browser_probe.py
+~~~
+
+默认图形场景为 1024×1024 输出、128×128 的 16 通道 latent 和 T5 长度 256。CLIP-L 与 CLIP-G 的 77 个 token 在通道维拼接并补齐到 4096，再与 T5 沿序列维拼接为 333 个 token。MMDiT 为 38 层、38 个头、每头 64 维，隐藏维为 2432，使用 Q/K RMSNorm。前 37 层更新图像与文本流，最后一层仅输出图像流。SD3.5 Large 的配置和权重索引均未包含额外 attn2 分支。
+
+本实现用于结构可视化，未下载完整权重，未执行 Hugging Face 模型仓库代码，未评测预训练文生图质量。文本编码器和 VAE 的重复层以摘要表示，页面给出覆盖范围。可选验证仅需安装 PyTorch、Transformers 及 Diffusers，使用 meta 张量检查三个文本编码器、条件拼接、Transformer 与 VAE 的结构和形状，不会分配完整参数数据。
+
+~~~bash
+python -m pip install 'diffusers==0.35.2'
+python tests/sd3_runtime.py
+~~~

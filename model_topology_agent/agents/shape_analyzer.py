@@ -1,11 +1,64 @@
 from __future__ import annotations
-from ..hf_source import is_vit_classifier
+from ..hf_source import is_vit_classifier, is_sd3_pipeline
 from .vit_shapes import vit_shapes
 
 class ShapeAnalyzer:
     """Config + source-cue symbolic shape derivation. No concrete runtime values guessed."""
     def run(self, config: dict, source_signals: dict | None = None) -> dict:
         c = config; source_signals = source_signals or {}
+        if is_sd3_pipeline(c):
+            transformer = c.get("transformer_config", {})
+            vae = c.get("vae_config", {})
+            clip_l = c.get("clip_l_config", c.get("text_encoder_configs", {}))
+            clip_g = c.get("clip_g_config", c.get("text_encoder_2_config", {}))
+            t5 = c.get("t5_config", c.get("text_encoder_3_config", {}))
+            heads = transformer.get("num_attention_heads", "n_heads")
+            head_dim = transformer.get("attention_head_dim", "D_head")
+            hidden = heads * head_dim if isinstance(heads, int) and isinstance(head_dim, int) else "D_model"
+            latent_channels = transformer.get("in_channels", "C_latent")
+            latent_size = transformer.get("sample_size", "H_latent")
+            patch_size = transformer.get("patch_size", "P")
+            grid = latent_size // patch_size if isinstance(latent_size, int) and isinstance(patch_size, int) and patch_size else "H_patch"
+            image_tokens = grid * grid if isinstance(grid, int) else "N_image"
+            clip_tokens = clip_l.get("max_position_embeddings", "S_clip")
+            # The standard pipeline's inference default is 256. It is a runtime
+            # argument, so record it explicitly as the illustrated scenario.
+            t5_tokens = 256
+            context_tokens = clip_tokens + t5_tokens if isinstance(clip_tokens, int) else "S_context"
+            context_dim = transformer.get("joint_attention_dim", t5.get("d_model", "D_context"))
+            pooled_l = clip_l.get("projection_dim", "D_clip_l")
+            pooled_g = clip_g.get("projection_dim", "D_clip_g")
+            pooled_dim = pooled_l + pooled_g if isinstance(pooled_l, int) and isinstance(pooled_g, int) else "D_pooled"
+            vae_stages = vae.get("block_out_channels")
+            vae_scale = 2 ** (len(vae_stages) - 1) if isinstance(vae_stages, list) and vae_stages else None
+            image_size = latent_size * vae_scale if isinstance(latent_size, int) and vae_scale else "H_image"
+            events = source_signals.get("shape_events", [])
+            unknowns = [f"transformer_config.{key}" for key in ("num_attention_heads", "attention_head_dim", "sample_size", "patch_size", "in_channels", "joint_attention_dim") if key not in transformer]
+            return {
+                "sd3": {
+                    "scenario": "square configuration sample_size illustration; batch excludes CFG duplication",
+                    "latent_channels": latent_channels, "latent_size": latent_size,
+                    "patch_size": patch_size, "image_tokens": image_tokens,
+                    "heads": heads, "head_dim": head_dim, "hidden_size": hidden,
+                    "layers": transformer.get("num_layers", "L"),
+                    "clip_tokens": clip_tokens, "t5_tokens": t5_tokens,
+                    "t5_tokens_source": "StableDiffusion3Pipeline.__call__ max_sequence_length default",
+                    "context_tokens": context_tokens, "context_dim": context_dim,
+                    "pooled_dim": pooled_dim,
+                    "latent": f"[B,{latent_channels},{latent_size},{latent_size}]",
+                    "image_stream": f"[B,{image_tokens},{hidden}]",
+                    "context_input": f"[B,{context_tokens},{context_dim}]",
+                    "context_stream": f"[B,{context_tokens},{transformer.get('caption_projection_dim', hidden)}]",
+                    "pooled": f"[B,{pooled_dim}]",
+                    "vae_scale_factor": vae_scale,
+                    "image": f"[B,{vae.get('out_channels', 'C_image')},{image_size},{image_size}]",
+                },
+                "symbols": {"B": "batch before optional CFG duplication"},
+                "hidden_size": hidden, "query_heads": heads, "head_dim": head_dim,
+                "layers": transformer.get("num_layers", "L"),
+                "source_shape_ops": events, "source_shape_op_count": len(events),
+                "unknowns": unknowns,
+            }
         if is_vit_classifier(c):
             facts = vit_shapes(c)
             events = source_signals.get("shape_events", [])

@@ -1,0 +1,682 @@
+{
+  "passed": true,
+  "mode": "offline meta tensors",
+  "torch": "2.8.0+cpu",
+  "diffusers": "0.35.2",
+  "transformers": "4.57.3",
+  "repo_id": "stabilityai/stable-diffusion-3.5-large",
+  "commit": "371acb7e6e7999a3f8b9e17e4582105f3633a0ef",
+  "audit_sha256": "62955f88ec2934015e99336ffc41be79da286b78edc8912e2740d69fc0c86671",
+  "snapshot_sha256": "01bc56c12e720d4e11e20eec576ff5d459479d0c88786801b60582a0c0f09a5b",
+  "transformer_parameters": 8056627520,
+  "transformer_tensors": 1227,
+  "index_keys_match": true,
+  "dual_attention_layers": [],
+  "context_pre_only_layers": [
+    37
+  ],
+  "qk_norm": "RMSNorm",
+  "transformer_output": [
+    1,
+    16,
+    128,
+    128
+  ],
+  "vae_output": [
+    1,
+    3,
+    1024,
+    1024
+  ],
+  "text_encoders": {
+    "text_encoder": {
+      "sequence": [
+        1,
+        77,
+        768
+      ],
+      "pooled": [
+        1,
+        768
+      ]
+    },
+    "text_encoder_2": {
+      "sequence": [
+        1,
+        77,
+        1280
+      ],
+      "pooled": [
+        1,
+        1280
+      ]
+    },
+    "text_encoder_3": {
+      "sequence": [
+        1,
+        256,
+        4096
+      ]
+    }
+  },
+  "conditioning": [
+    1,
+    333,
+    4096
+  ],
+  "pooled_conditioning": [
+    1,
+    2048
+  ],
+  "observations": [
+    {
+      "module": "pos_embed",
+      "output": [
+        1,
+        4096,
+        2432
+      ]
+    },
+    {
+      "module": "time_text_embed",
+      "output": [
+        1,
+        2432
+      ]
+    },
+    {
+      "module": "context_embedder",
+      "output": [
+        1,
+        333,
+        2432
+      ]
+    },
+    {
+      "module": "transformer_blocks.0",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.1",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.2",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.3",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.4",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.5",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.6",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.7",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.8",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.9",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.10",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.11",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.12",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.13",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.14",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.15",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.16",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.17",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.18",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.19",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.20",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.21",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.22",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.23",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.24",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.25",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.26",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.27",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.28",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.29",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.30",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.31",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.32",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.33",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.34",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.35",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.36",
+      "output": [
+        [
+          1,
+          333,
+          2432
+        ],
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "transformer_blocks.37",
+      "output": [
+        null,
+        [
+          1,
+          4096,
+          2432
+        ]
+      ]
+    },
+    {
+      "module": "norm_out",
+      "output": [
+        1,
+        4096,
+        2432
+      ]
+    },
+    {
+      "module": "proj_out",
+      "output": [
+        1,
+        4096,
+        64
+      ]
+    }
+  ],
+  "limitations": [
+    "Meta execution checks structure and shapes without numeric tensor values.",
+    "Pretrained image generation, numerical residual correctness and tokenization are outside this check."
+  ]
+}

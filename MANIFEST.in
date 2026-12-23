@@ -3,5 +3,8 @@ include README.md AGENT_DESIGN.md VALIDATION_REPORT.md VISUAL_REGRESSION_REPORT.
 recursive-include schemas *.json
 recursive-include tests *.py
 recursive-include tests/fixtures *.html
+recursive-include tests/fixtures *.json
+recursive-include examples *.json
+recursive-include examples *.md
 recursive-include tests/golden *.png
 prune tests/artifacts

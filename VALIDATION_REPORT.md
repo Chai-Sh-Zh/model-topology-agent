@@ -85,3 +85,34 @@ Browser: `/usr/bin/google-chrome` via Playwright, viewport 1600×1000.
 - Weight index corroborates module presence and layer split only; it does not replace Forward source verification when `modeling*.py` is absent from the Hub repo.
 - Multimodal patch/crop/frame/audio chunking and exact fusion order still require model-specific source evidence.
 - The static call graph is a best-effort AST view, not a complete Python execution graph.
+
+## SD3.5 Large topology validation · 2026-12-23
+
+The target is `stabilityai/stable-diffusion-3.5-large` at fixed Hub commit `371acb7e6e7999a3f8b9e17e4582105f3633a0ef`. Direct official config reads and the live CLI returned HTTP 401 in this session without an HF token. The delivered visualization uses an explicit metadata snapshot. All seven configurations and the Transformer weight index were freshly fetched from the public copy `frankjoshua/stable-diffusion-3.5-large` at `ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f`. Every file's Git blob OID matched the official tree at the pinned target commit. The offline loader also verifies SHA-256 and Git blob OID on the stored contents. The acquisition record is unsigned and can be rechecked with the provenance script.
+
+Run the following from the repository root.
+
+~~~bash
+.venv/bin/python -m model_topology_agent.cli \
+  https://huggingface.co/stabilityai/stable-diffusion-3.5-large \
+  --revision 371acb7e6e7999a3f8b9e17e4582105f3633a0ef \
+  --metadata-snapshot examples/sd35-large.metadata.json \
+  --output out/stable-diffusion-3.5-large.html
+.venv/bin/python tests/sd3_provenance.py
+.venv/bin/python tests/sd3_runtime.py
+.venv/bin/python tests/sd3_browser_probe.py
+.venv/bin/python tests/sd3_export.py
+.venv/bin/python -m pytest -q
+~~~
+
+The illustrated scenario uses a 16-channel 128×128 latent and T5 length 256, corresponding to 1024×1024 image output and 333 context tokens after CLIP/T5 concatenation. The model has 38 MMDiT blocks with 38 heads and 64 channels per head, yielding a hidden width of 2432. Q/K RMSNorm is explicit. Blocks 0–36 update both streams. Block 37 retains context for joint attention and returns only the image stream. The topology separates the velocity prediction from the Euler update and decodes the final updated latent.
+
+With classifier-free guidance enabled, negative and positive text embeddings and duplicated latent batches are passed through one shared Transformer call at batch size 2B. The output batch is split into unconditional and text-conditioned predictions, combined into one guided velocity, then sent through one Euler update. This flow was checked against Diffusers 0.35.2 source and has a dedicated unit test.
+
+The optional runtime check uses PyTorch 2.8.0 CPU, Transformers 4.57.3 and Diffusers 0.35.2. Meta execution checks all three text encoders, concatenation, 38 Transformer blocks and VAE decode. The Transformer state dictionary has exactly the same 1,227 names as the pinned weight index and 8,056,627,520 parameters. It has no dual-attention layers and only block 37 has context_pre_only. The observed outputs are CLIP-L sequence [1,77,768] with pooled [1,768], CLIP-G sequence [1,77,1280] with pooled [1,1280], T5 [1,256,4096], concatenated context [1,333,4096], pooled conditioning [1,2048], Transformer [1,16,128,128] and VAE [1,3,1024,1024]. Meta execution performs shape propagation without numerical tensor data.
+
+The complete pretrained pipeline was not run and no model weights were downloaded. This validation does not measure image quality, numerical residual correctness or tokenizer behavior. Encoder and VAE repeated internals remain summarized. Optional adapters, training and hardware kernel schedules remain outside the delivered diagram.
+
+Final checks on 2026-12-23 passed with **200 pytest tests**. Compileall, git diff check, SD3 metadata provenance, offline meta-tensor runtime, and a wheel install/CLI smoke test from outside the checkout passed. The installed wheel generated all 12 SD3 graphs from the bundled package templates. Chrome offline browser probe passed all 12 graphs, including module drill-down, Enter activation, back button and Escape navigation, all 38 layer selections in both block and attention views, final-block context-output omission, evidence display, and 390 px layout. It observed only the local HTML request and zero node overlaps, text overflow, edge hits, arrow issues, or JavaScript errors.
+
+The generated overview is out/sd35-overview.png with editable vector out/sd35-overview.svg. The interactive page is out/stable-diffusion-3.5-large.html and its matching audit is out/stable-diffusion-3.5-large.audit.json. SHA-256 values are HTML a827bf01e60963ca7ff554ddadb8164a2d662f14e08277900b86b1eaf79cb9ee, audit 62955f88ec2934015e99336ffc41be79da286b78edc8912e2740d69fc0c86671, metadata snapshot 01bc56c12e720d4e11e20eec576ff5d459479d0c88786801b60582a0c0f09a5b, PNG 9ccccda3950148912689d3596d3b03809e16b9813ed2dfc802f2194a91984588, and SVG 183397c85a28b8e6dcd695d19f6ee2c2f06b20abb182f5af270fe6b954ed46e8.

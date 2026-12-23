@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "repo_id": "stabilityai/stable-diffusion-3.5-large",
+  "commit": "371acb7e6e7999a3f8b9e17e4582105f3633a0ef",
+  "official_tree_url": "https://huggingface.co/api/models/stabilityai/stable-diffusion-3.5-large/tree/371acb7e6e7999a3f8b9e17e4582105f3633a0ef?recursive=true&expand=false",
+  "snapshot_sha256": "01bc56c12e720d4e11e20eec576ff5d459479d0c88786801b60582a0c0f09a5b",
+  "files": [
+    {
+      "path": "model_index.json",
+      "source_url": "https://huggingface.co/frankjoshua/stable-diffusion-3.5-large/resolve/ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f/model_index.json",
+      "bytes": 706,
+      "sha256": "b5e97ca0d3c0cd9a1e3ed91a71bbdd489de7941b23fe038b3aaa9acf36fd1543",
+      "git_blob_oid": "d1e85db2887d95ee9e0f6206771a4c52f9233e2f",
+      "official_tree_matches": true
+    },
+    {
+      "path": "transformer/config.json",
+      "source_url": "https://huggingface.co/frankjoshua/stable-diffusion-3.5-large/resolve/ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f/transformer/config.json",
+      "bytes": 397,
+      "sha256": "ee8af543f7c9ec4219a536b3d6cbc8bd0b2e3374b0f6826dbe1ba534483787f9",
+      "git_blob_oid": "feda980c13a51d63beaa5074de3e03bbadb5b0ab",
+      "official_tree_matches": true
+    },
+    {
+      "path": "vae/config.json",
+      "source_url": "https://huggingface.co/frankjoshua/stable-diffusion-3.5-large/resolve/ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f/vae/config.json",
+      "bytes": 809,
+      "sha256": "58557f2439dfa867450caef425b5d11160be8aa9c34d60dbf23a94a6a94cb060",
+      "git_blob_oid": "059ae000f22d9c502030ead3c3f1db2718ae6f1f",
+      "official_tree_matches": true
+    },
+    {
+      "path": "text_encoder/config.json",
+      "source_url": "https://huggingface.co/frankjoshua/stable-diffusion-3.5-large/resolve/ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f/text_encoder/config.json",
+      "bytes": 574,
+      "sha256": "3ae637e6409ed10c125e13b935461060d629ee069eea7cb8c3e9eee26b01ff1a",
+      "git_blob_oid": "dbda34b6008657d7be7423051c47abd4c94e263a",
+      "official_tree_matches": true
+    },
+    {
+      "path": "text_encoder_2/config.json",
+      "source_url": "https://huggingface.co/frankjoshua/stable-diffusion-3.5-large/resolve/ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f/text_encoder_2/config.json",
+      "bytes": 570,
+      "sha256": "786ac791f8ae2168eca583978d89e97b704579e4873a2ca36e2d8b5af561f625",
+      "git_blob_oid": "35886d089e214b9e35db394d4d3d122a19baf231",
+      "official_tree_matches": true
+    },
+    {
+      "path": "text_encoder_3/config.json",
+      "source_url": "https://huggingface.co/frankjoshua/stable-diffusion-3.5-large/resolve/ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f/text_encoder_3/config.json",
+      "bytes": 740,
+      "sha256": "9035948b0904c536918a88b5d984a52cfca26a5c57efa9e90149790cf38c151e",
+      "git_blob_oid": "5f020057278e664f8d4875a172b8266a9707c249",
+      "official_tree_matches": true
+    },
+    {
+      "path": "scheduler/scheduler_config.json",
+      "source_url": "https://huggingface.co/frankjoshua/stable-diffusion-3.5-large/resolve/ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f/scheduler/scheduler_config.json",
+      "bytes": 141,
+      "sha256": "677e1ed36ca0de4ac8cc766ca58869e8649673d5f1d47eb8f8aef511a18ae8f7",
+      "git_blob_oid": "eca5b2eed3727b3ad375eb20e467e4264120fd5d",
+      "official_tree_matches": true
+    },
+    {
+      "path": "transformer/diffusion_pytorch_model.safetensors.index.json",
+      "source_url": "https://huggingface.co/frankjoshua/stable-diffusion-3.5-large/resolve/ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f/transformer/diffusion_pytorch_model.safetensors.index.json",
+      "bytes": 126867,
+      "sha256": "d00651348ec872f9d13ccd6417572c590cb25e7a46e2d96e4145c5deb7498ce2",
+      "git_blob_oid": "8b54a2ceceea4454cc015aa5f808cf31a179e75f",
+      "official_tree_matches": true
+    }
+  ],
+  "limitations": [
+    "The official file endpoints require authentication in this session. Public-copy bytes match the official tree blob identifiers.",
+    "No weights were downloaded. These metadata checks do not evaluate generated-image quality."
+  ]
+}

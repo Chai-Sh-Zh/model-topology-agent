@@ -1,4 +1,4 @@
-from ..hf_source import is_vit_classifier
+from ..hf_source import is_vit_classifier, is_sd3_pipeline
 from ..models import Topology
 
 class TopologyValidator:
@@ -48,4 +48,7 @@ class TopologyValidator:
         if is_vit_classifier(topo.model.config):
             from .vit import validate_vit
             errors.extend(validate_vit(topo))
+        if is_sd3_pipeline(topo.model.config):
+            from .sd3_validation import validate_sd3
+            errors.extend(validate_sd3(topo))
         return errors

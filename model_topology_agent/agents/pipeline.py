@@ -20,9 +20,10 @@ class TopologyAgent:
         self.builder=RuleTopologyBuilder(); self.validator=TopologyValidator(); self.shape_analyzer=ShapeAnalyzer()
         self.renderer=ReferenceHTMLRenderer(); self.llm=LLMTopologyAdapter()
 
-    def run(self, url: str, output: str|Path, revision: str|None=None, *, diagram_resolver: Path|None=None) -> dict:
+    def run(self, url: str, output: str|Path, revision: str|None=None, *, diagram_resolver: Path|None=None, metadata_snapshot: Path|None=None) -> dict:
         repo_id, parsed_revision=self.source.parse_url(url)
-        repo=self.source.load(repo_id, revision or parsed_revision)
+        repo=(HuggingFaceSource.load_snapshot(metadata_snapshot, repo_id, revision or parsed_revision)
+              if metadata_snapshot else self.source.load(repo_id, revision or parsed_revision))
         model=self.collector.run(repo)
         signals=self.source_analyzer.run(model)
         shape_facts=self.shape_analyzer.run(model.config,signals)

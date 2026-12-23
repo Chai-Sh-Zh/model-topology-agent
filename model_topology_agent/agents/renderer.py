@@ -103,6 +103,9 @@ class ReferenceHTMLRenderer:
         if m.model_type.lower() == 'vit' and m.architectures == ['ViTForImageClassification']:
             from .vit_renderer import render_vit
             return render_vit(topo, output, reference)
+        if m.model_type.lower() == 'stable_diffusion_3':
+            from .sd3_renderer import render_sd3
+            return render_sd3(topo, output, reference)
         cfg = m.config
         name = m.repo_id.split("/")[-1]
         title = f"{name} 模型架构与算子拓扑"

@@ -2,7 +2,7 @@ import json
 import re
 from collections import Counter
 from ..models import ModelSpec, Evidence
-from ..hf_source import HFRepository, is_vit_classifier
+from ..hf_source import HFRepository, is_vit_classifier, is_sd3_pipeline
 
 CONFIG_EVIDENCE_KEYS = (
     "hidden_size", "num_hidden_layers", "num_attention_heads", "num_key_value_heads",
@@ -99,13 +99,83 @@ def _summarize_weight_index(name: str, raw: str) -> dict:
     }
 
 
+def _summarize_sd3_weight_index(name: str, raw: str) -> dict:
+    """Summarize names from the transformer index without loading tensors."""
+    try:
+        data = json.loads(raw)
+    except (ValueError, TypeError) as exc:
+        raise ValueError("SD3 Transformer 权重索引不是有效 JSON") from exc
+    weights = data.get("weight_map") if isinstance(data, dict) else None
+    if not isinstance(weights, dict) or not weights or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in weights.items()):
+        raise ValueError("SD3 Transformer 权重索引 weight_map 无效")
+    summary = _summarize_weight_index(name, raw)
+    layers, dual, context_out, context_mlp = set(), set(), set(), set()
+    qk_norms = {}
+    required_norms = {"attn.norm_q.weight", "attn.norm_k.weight",
+                      "attn.norm_added_q.weight", "attn.norm_added_k.weight"}
+    for key in weights:
+        match = re.fullmatch(r"transformer_blocks\.(\d+)\.(.+)", key)
+        if not match:
+            continue
+        layer, tail = int(match.group(1)), match.group(2)
+        layers.add(layer)
+        if tail.startswith("attn2."):
+            dual.add(layer)
+        if tail.startswith("attn.to_add_out."):
+            context_out.add(layer)
+        if tail.startswith("ff_context."):
+            context_mlp.add(layer)
+        if tail in required_norms:
+            qk_norms.setdefault(layer, set()).add(tail)
+    summary.update(layer_count=len(layers), transformer_block_ids=sorted(layers),
+                   dual_attention_layers=sorted(dual), context_output_projection_layers=sorted(context_out),
+                   context_mlp_layers=sorted(context_mlp),
+                   qk_norm_layers=sorted(k for k, v in qk_norms.items() if v == required_norms))
+    return summary
+
+
 class EvidenceCollector:
     def run(self, repo: HFRepository) -> ModelSpec:
-        cfg = json.loads(repo.contents["config.json"])
-        arch = cfg.get("architectures") or []
+        config_name = "config.json" if "config.json" in repo.contents else "model_index.json"
+        cfg = json.loads(repo.contents[config_name])
+        if is_sd3_pipeline(cfg):
+            component_names = {
+                "model_index": "model_index.json", "scheduler_config": "scheduler/scheduler_config.json",
+                "transformer_config": "transformer/config.json", "vae_config": "vae/config.json",
+                "text_encoder_configs": "text_encoder/config.json", "text_encoder_2_config": "text_encoder_2/config.json",
+                "text_encoder_3_config": "text_encoder_3/config.json",
+            }
+            cfg = {**cfg}
+            for key, name in component_names.items():
+                if name in repo.contents:
+                    cfg[key] = json.loads(repo.contents[name])
+            cfg["model_type"] = "stable_diffusion_3"
+            cfg["architectures"] = ["StableDiffusion3Pipeline"]
+            cfg["clip_l_config"] = cfg.get("text_encoder_configs", {})
+            cfg["clip_g_config"] = cfg.get("text_encoder_2_config", {})
+            cfg["t5_config"] = cfg.get("text_encoder_3_config", {})
+        arch = cfg.get("architectures") or ([cfg.get("_class_name")] if cfg.get("_class_name") else [])
         model_type = cfg.get("model_type", "")
-        ev = [Evidence("config.json", "$.architectures", json.dumps(arch), "config", "E001"),
-              Evidence("config.json", "$.model_type", model_type, "config", "E002")]
+        ev = ([Evidence(config_name, "$._class_name", cfg["_class_name"], "config", "E001")]
+              if is_sd3_pipeline(cfg) else
+              [Evidence(config_name, "$.architectures", json.dumps(arch), "config", "E001"),
+               Evidence(config_name, "$.model_type", model_type, "config", "E002")])
+        # SD3 is a Diffusers pipeline.  Keep component configuration provenance
+        # explicit so renderer nodes can point to the exact JSON file that backs
+        # each encoder, scheduler, transformer, and VAE fact.
+        if is_sd3_pipeline(cfg):
+            component_evidence = (
+                ("text_encoder/config.json", "clip_l_config"),
+                ("text_encoder_2/config.json", "clip_g_config"),
+                ("text_encoder_3/config.json", "t5_config"),
+                ("scheduler/scheduler_config.json", "scheduler_config"),
+                ("vae/config.json", "vae_config"),
+                ("transformer/config.json", "transformer_config"),
+            )
+            for name, key in component_evidence:
+                if key in cfg:
+                    ev.append(Evidence(name, "$", json.dumps(cfg[key], ensure_ascii=False), "component_config", f"E{len(ev)+1:03d}"))
         for key in dict.fromkeys(CONFIG_EVIDENCE_KEYS):
             if key in cfg:
                 ev.append(Evidence("config.json", f"$.{key}", str(cfg[key]), "config", f"E{len(ev)+1:03d}"))
@@ -129,7 +199,10 @@ class EvidenceCollector:
                 ev.append(Evidence(name, "file", "自定义模型源码已读取；未执行", "source", f"E{len(ev)+1:03d}"))
 
         weight_index = {}
-        for idx_name in ("model.safetensors.index.json", "pytorch_model.bin.index.json"):
+        sd3_index = "transformer/diffusion_pytorch_model.safetensors.index.json"
+        if is_sd3_pipeline(cfg) and sd3_index in repo.contents:
+            weight_index = _summarize_sd3_weight_index(sd3_index, repo.contents[sd3_index])
+        for idx_name in (() if weight_index else ("model.safetensors.index.json", "pytorch_model.bin.index.json")):
             if idx_name in repo.contents:
                 weight_index = _summarize_weight_index(idx_name, repo.contents[idx_name])
                 if weight_index:
@@ -150,7 +223,12 @@ class EvidenceCollector:
                 nonlocal w_idx
                 w_idx += 1
                 ev.append(Evidence(weight_index["index_file"], locator, excerpt, "weight_index", f"W{w_idx:03d}"))
-            add_w("$.weight_map::summary", f"tensors={weight_index['tensor_count']}, layers={weight_index['layer_count']}, embed={weight_index['has_embed_tokens']}, lm_head={weight_index['has_lm_head']}")
+            summary_locator = "$.weight_map" if is_sd3_pipeline(cfg) else "$.weight_map::summary"
+            add_w(summary_locator, f"tensors={weight_index['tensor_count']}, layers={weight_index['layer_count']}, embed={weight_index['has_embed_tokens']}, lm_head={weight_index['has_lm_head']}")
+            if is_sd3_pipeline(cfg) and weight_index.get("index_file") == sd3_index:
+                add_w("$.weight_map", json.dumps({k: weight_index[k] for k in (
+                    "transformer_block_ids", "dual_attention_layers", "context_output_projection_layers",
+                    "context_mlp_layers", "qk_norm_layers")}, ensure_ascii=False))
             if weight_index["attention_projections"]:
                 add_w("$.weight_map::self_attn", ", ".join(weight_index["attention_projections"]))
             if weight_index["dense_mlp_layers"]:
@@ -164,10 +242,11 @@ class EvidenceCollector:
         if is_vit_classifier(cfg):
             if not repo.weight_header and not repo.warnings:
                 warnings.append("缺少可核验的 model.safetensors 头，无法核对参数名称、形状与存储类型。")
-        elif not any(x.endswith(".py") for x in repo.contents):
+        elif not is_sd3_pipeline(cfg) and not any(x.endswith(".py") for x in repo.contents):
             if weight_index:
                 warnings.append("未读取到自定义 modeling*.py（可能由上游 transformers 实现）；已结合权重索引核验模块分布，Forward 执行细节仍需源码确认")
             else:
                 warnings.append("未读取到自定义 modeling*.py；若模型依赖 remote code，拓扑将受限")
         return ModelSpec(repo.repo_id, repo.revision, repo.commit, arch, model_type, cfg,
-                         repo.files, {k: v for k, v in repo.contents.items() if k.endswith('.py')}, ev, warnings, weight_index)
+                         repo.files, {k: v for k, v in repo.contents.items() if k.endswith('.py')}, ev, warnings, weight_index,
+                         provenance=repo.provenance)

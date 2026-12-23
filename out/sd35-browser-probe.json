@@ -1,0 +1,123 @@
+{
+  "requests": [
+    "local HTML"
+  ],
+  "errors": [],
+  "graphs": {
+    "root": {
+      "nodes": 12,
+      "edges": 14,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "clip_l": {
+      "nodes": 5,
+      "edges": 4,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "clip_g": {
+      "nodes": 5,
+      "edges": 4,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "t5": {
+      "nodes": 5,
+      "edges": 4,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "condition": {
+      "nodes": 9,
+      "edges": 7,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "transformer": {
+      "nodes": 11,
+      "edges": 12,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block": {
+      "nodes": 14,
+      "edges": 18,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_final": {
+      "nodes": 10,
+      "edges": 12,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention": {
+      "nodes": 12,
+      "edges": 11,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_final": {
+      "nodes": 11,
+      "edges": 10,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "scheduler": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "vae": {
+      "nodes": 10,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    }
+  },
+  "html_sha256": "a827bf01e60963ca7ff554ddadb8164a2d662f14e08277900b86b1eaf79cb9ee",
+  "audit_sha256": "62955f88ec2934015e99336ffc41be79da286b78edc8912e2740d69fc0c86671",
+  "browser": "154.0.8037.57",
+  "drill_back_and_38_layers": true,
+  "keyboard_and_evidence": true,
+  "narrow_screen": true,
+  "pass": true
+}

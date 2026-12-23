@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>$title · 模型拓扑</title>
+<style>$style
+#layer{display:block} #graphTabs{gap:4px} #graphTabs button{padding:6px 9px}
+#graphCanvas svg{min-width:760px;max-width:1200px} #graphCanvas[data-view=root] svg{min-width:950px}
+#graphCanvas[data-view=attention] svg{min-width:760px} #graphPanel{align-self:stretch}
+#scope pre{max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+#overview svg{min-width:1130px} #overview{margin:8px 0}
+#step2 h2{font-size:21px} #step2 p{font-size:13px;color:var(--muted)}
+#dimensions{line-height:1.6} #formulaEvidence p{white-space:pre-wrap}
+#graphPath{font-family:inherit} #graphTabs .layer-picker{flex-wrap:wrap}
+.agent-node[data-node=transformer] rect{fill:#e9efff;stroke:#6387df;stroke-width:2.2}
+.agent-node[data-node=transformer] .label{fill:#173e9f}
+.agent-node[data-node=scheduler] rect{fill:#fff6e6;stroke:#e5aa59}
+.agent-node[data-node=scheduler] .label{fill:#894a08}
+.agent-node.output rect{fill:#ecf8ee;stroke:#78b796}
+.agent-node .tensor{font-size:13px} .agent-node text{font-size:15px}
+@media(max-width:680px){#step2 h2{font-size:18px}.bar{overflow-wrap:anywhere}#graphTabs button{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <svg class="brand" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#2353ce"/><path d="M8 14L20 8L32 14L20 20Z M8 20L20 26L32 20 M8 26L20 32L32 26" stroke="white" fill="none" stroke-width="2" stroke-linejoin="round"/></svg>
+  <div><div class="eyebrow">STABILITY AI　/　文生图</div><h1>$title</h1></div>
+  <div class="version"><strong id="coverage"></strong><a id="commit" target="_blank" rel="noopener noreferrer"></a></div>
+</div></header>
+<main>
+  <section id="step2">
+    <div class="row"><h2>Stable Diffusion 3.5 Large</h2><span id="dimensions">MMDiT 38 层　·　38 头 × 64 维　·　1024 × 1024 示例</span><span class="hint">点击模块展开　·　B 为批量大小</span></div>
+    <div class="viewport" id="overview"></div>
+    <p>三路文本编码器提供 333 个上下文 token（77 + 256）和 2048 维池化特征。每个采样步执行一次 MMDiT 预测和 Euler 更新，将更新后的 latent 送入下一步，最后一步完成后才送往 VAE。</p>
+  </section>
+  <section id="step3">
+    <div id="graphTabs" class="row" aria-label="拓扑导航">
+      <button id="back" title="返回上级 (Esc)">← 返回</button>
+      <div class="layer-picker"><label for="layer">MMDiT 层</label><select id="layer"></select></div>
+    </div>
+    <div id="workspace">
+      <div id="graphPanel">
+        <div class="row"><h2 id="graphTitle"></h2><span id="graphPath"></span></div>
+        <div class="viewport" id="graphCanvas"></div>
+        <div class="legend"><span>激活张量</span><span class="skip">残差 / 旁路</span><span class="module">可展开模块</span><span class="hint">Enter 展开　·　Esc 返回</span></div>
+      </div>
+      <aside id="formulaDrawer" aria-label="算子检查器">
+        <div class="eyebrow" id="nodePath"></div><h2 id="formulaTitle" aria-live="polite"></h2>
+        <span class="key">张量形状</span><code id="formulaShape"></code>
+        <div id="formulaText"></div><button id="expand">展开模块 →</button>
+        <div id="connections"></div><h3>节点与连线证据</h3><div id="formulaEvidence"></div>
+      </aside>
+    </div>
+  </section>
+  <details id="audit"><summary>版本、证据与推导范围</summary><div id="scope"></div>$reference</details>
+</main>
+<script id="model-data" type="application/json">$data</script>
+<script>$script</script>
+</body>
+</html>

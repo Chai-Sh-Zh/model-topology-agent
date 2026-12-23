@@ -83,7 +83,19 @@ class ViTImageClassificationAdapter(SpecialistAdapter):
         return AdapterFacts(self.name, "vision_classification")
 
 
-SPECIALISTS = [ViTImageClassificationAdapter(), DeepSeekMLAAdapter(), HybridAttentionAdapter(), DualEncoderContrastiveAdapter(), MultimodalAdapter(), EncoderDecoderAdapter()]
+class StableDiffusion3Adapter(SpecialistAdapter):
+    name = "stable_diffusion_3"
+
+    def supports(self, c, m, a):
+        identity = ((m or "") + " " + " ".join(a or [])).lower()
+        return ("stable_diffusion_3" in identity or "stablediffusion3" in identity
+                or c.get("_class_name") == "StableDiffusion3Pipeline")
+
+    def analyze(self, c, m, a):
+        return AdapterFacts(self.name, "diffusion", {"pipeline": "StableDiffusion3Pipeline"})
+
+
+SPECIALISTS = [StableDiffusion3Adapter(), ViTImageClassificationAdapter(), DeepSeekMLAAdapter(), HybridAttentionAdapter(), DualEncoderContrastiveAdapter(), MultimodalAdapter(), EncoderDecoderAdapter()]
 
 def resolve_specialist(config: dict, model_type: str, architectures: list[str]):
     for adapter in SPECIALISTS:
