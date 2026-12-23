@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120" lang="zh-CN" role="img" aria-labelledby="title description">
+<title id="title">Whisper large-v3 模型拓扑</title>
+<desc id="description">32 层双向编码器生成音频记忆。32 层因果解码器的每一层通过交叉注意力读取音频，输出词表 logits。</desc>
+<style>text{font-family:Inter,Arial,'Noto Sans CJK SC','Microsoft YaHei',sans-serif}.data{font-family:'DejaVu Sans Mono',monospace}</style>
+<rect width="1800" height="1120" fill="#f8fafc"/>
+<defs>
+<marker id="a006d68" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#006d68"/></marker>
+<marker id="a334fa5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#334fa5"/></marker>
+<marker id="aa9510d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a9510d"/></marker>
+</defs>
+<rect x="60" y="73.0" width="6" height="14" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<rect x="70" y="65.0" width="6" height="30" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<rect x="80" y="56.0" width="6" height="48" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<rect x="90" y="67.5" width="6" height="25" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<rect x="100" y="48.0" width="6" height="64" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<rect x="110" y="58.0" width="6" height="44" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<rect x="120" y="70.5" width="6" height="19" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<rect x="130" y="61.0" width="6" height="38" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<rect x="140" y="75.0" width="6" height="10" rx="3" fill="#006d68" stroke="none" stroke-width="1.7"/>
+<text x="174" y="75" font-size="50" font-weight="700" fill="#132941" text-anchor="start" class="">Whisper large-v3</text>
+<text x="176" y="115" font-size="23" font-weight="400" fill="#465f75" text-anchor="start" class="">语音识别与翻译   /   编码器和解码器的张量流</text>
+<text x="1740" y="67" font-size="24" font-weight="700" fill="#132941" text-anchor="end" class="">1,543,490,560 个参数   ·   隐藏宽度 1280</text>
+<text x="1740" y="110" font-size="21" font-weight="400" fill="#465f75" text-anchor="end" class="">每层注意力 20 头 × 64 维   ·   每个子层使用前置 LayerNorm 和残差连接</text>
+<rect x="46" y="159" width="1708" height="312" rx="24" fill="#eaf6f4" stroke="none" stroke-width="1.7"/>
+<text x="74" y="208" font-size="29" font-weight="700" fill="#006d68" text-anchor="start" class="">01   音频编码</text>
+<text x="1720" y="205" font-size="21" font-weight="400" fill="#006d68" text-anchor="end" class="">以 30 秒音频窗口为例   ·   3000 帧经卷积降采样为 1500 个位置</text>
+<rect x="74" y="274" width="247" height="134" rx="14" fill="white" stroke="#95c5c1" stroke-width="1.7"/>
+<text x="197.5" y="313" font-size="24" font-weight="700" fill="#006d68" text-anchor="middle" class="">波形输入</text>
+<text x="197.5" y="352" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">单声道 · 16 kHz</text>
+<text x="197.5" y="385" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">[B,480000]</text>
+<rect x="365" y="274" width="261" height="134" rx="14" fill="white" stroke="#95c5c1" stroke-width="1.7"/>
+<text x="495.5" y="313" font-size="24" font-weight="700" fill="#006d68" text-anchor="middle" class="">Log-Mel 特征</text>
+<text x="495.5" y="352" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">STFT 400 · 帧移 160</text>
+<text x="495.5" y="385" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">[B,128,3000]</text>
+<rect x="670" y="274" width="309" height="134" rx="14" fill="white" stroke="#95c5c1" stroke-width="1.7"/>
+<text x="824.5" y="313" font-size="24" font-weight="700" fill="#006d68" text-anchor="middle" class="">两次 Conv1d + GELU</text>
+<text x="824.5" y="352" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">核宽 3 · 步长依次为 1、2</text>
+<text x="824.5" y="385" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">[B,1280,1500]</text>
+<rect x="1023" y="274" width="344" height="134" rx="14" fill="white" stroke="#95c5c1" stroke-width="1.7"/>
+<text x="1195.0" y="313" font-size="24" font-weight="700" fill="#006d68" text-anchor="middle" class="">编码器层 × 32</text>
+<text x="1195.0" y="352" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">双向自注意力 → 前馈网络</text>
+<text x="1195.0" y="385" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">1280 → 5120 → 1280</text>
+<rect x="1411" y="274" width="309" height="134" rx="14" fill="#d3efea" stroke="#95c5c1" stroke-width="1.7"/>
+<text x="1565.5" y="313" font-size="24" font-weight="700" fill="#006d68" text-anchor="middle" class="">音频记忆</text>
+<text x="1565.5" y="352" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">最终 LayerNorm</text>
+<text x="1565.5" y="385" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">[B,1500,1280]</text>
+<path d="M321 341h41" fill="none" stroke="#006d68" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a006d68)"/>
+<path d="M626 341h41" fill="none" stroke="#006d68" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a006d68)"/>
+<path d="M979 341h41" fill="none" stroke="#006d68" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a006d68)"/>
+<path d="M1367 341h41" fill="none" stroke="#006d68" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a006d68)"/>
+<text x="75" y="448" font-size="20" font-weight="400" fill="#465f75" text-anchor="start" class="">模型外部处理   ·   提取 128 个 Mel 频带并做对数归一化</text>
+<text x="670" y="448" font-size="20" font-weight="400" fill="#465f75" text-anchor="start" class="">卷积后交换时间轴与通道轴，叠加固定正弦位置编码</text>
+<rect x="46" y="520" width="1708" height="341" rx="24" fill="#edf1fb" stroke="none" stroke-width="1.7"/>
+<text x="74" y="573" font-size="29" font-weight="700" fill="#334fa5" text-anchor="start" class="">02   文本解码</text>
+<text x="318" y="572" font-size="21" font-weight="400" fill="#334fa5" text-anchor="start" class="">已生成的 token 与控制符共同构成输入序列</text>
+<rect x="553" y="591" width="815" height="217" rx="18" fill="#dde6fb" stroke="#c0ceed" stroke-width="1.7"/>
+<text x="576" y="625" font-size="21" font-weight="700" fill="#334fa5" text-anchor="start" class="">解码器层 × 32</text>
+<rect x="74" y="647" width="184" height="134" rx="14" fill="white" stroke="#adbae0" stroke-width="1.7"/>
+<text x="166.0" y="686" font-size="24" font-weight="700" fill="#334fa5" text-anchor="middle" class="">Token ID</text>
+<text x="166.0" y="725" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">当前输入</text>
+<text x="166.0" y="758" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">[B,T]</text>
+<rect x="294" y="647" width="221" height="134" rx="14" fill="white" stroke="#adbae0" stroke-width="1.7"/>
+<text x="404.5" y="686" font-size="24" font-weight="700" fill="#334fa5" text-anchor="middle" class="">词嵌入</text>
+<text x="404.5" y="725" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">加可学习位置向量</text>
+<text x="404.5" y="758" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">[B,T,1280]</text>
+<rect x="575" y="647" width="219" height="134" rx="14" fill="white" stroke="#adbae0" stroke-width="1.7"/>
+<text x="684.5" y="686" font-size="24" font-weight="700" fill="#334fa5" text-anchor="middle" class="">因果自注意力</text>
+<text x="684.5" y="725" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">仅可读当前位置及之前</text>
+<text x="684.5" y="758" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">Q, K, V</text>
+<rect x="831" y="647" width="237" height="134" rx="14" fill="white" stroke="#95c5c1" stroke-width="1.7"/>
+<text x="949.5" y="686" font-size="24" font-weight="700" fill="#006d68" text-anchor="middle" class="">交叉注意力</text>
+<text x="949.5" y="725" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">Q 来自解码器</text>
+<text x="949.5" y="758" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">K, V ← audio</text>
+<rect x="1105" y="647" width="240" height="134" rx="14" fill="white" stroke="#adbae0" stroke-width="1.7"/>
+<text x="1225.0" y="686" font-size="24" font-weight="700" fill="#334fa5" text-anchor="middle" class="">前馈网络</text>
+<text x="1225.0" y="725" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">Linear → GELU → Linear</text>
+<text x="1225.0" y="758" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">1280→5120→1280</text>
+<rect x="1406" y="647" width="314" height="134" rx="14" fill="#e4ebff" stroke="#adbae0" stroke-width="1.7"/>
+<text x="1563.0" y="686" font-size="24" font-weight="700" fill="#334fa5" text-anchor="middle" class="">词表分数 · Logits</text>
+<text x="1563.0" y="725" font-size="20" font-weight="400" fill="#132941" text-anchor="middle" class="">最终 LayerNorm → 共享投影</text>
+<text x="1563.0" y="758" font-size="19" font-weight="400" fill="#465f75" text-anchor="middle" class="data">[B,T,51866]</text>
+<path d="M258 714H291" fill="none" stroke="#334fa5" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a334fa5)"/>
+<path d="M515 714H572" fill="none" stroke="#334fa5" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a334fa5)"/>
+<path d="M794 714H828" fill="none" stroke="#334fa5" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a334fa5)"/>
+<path d="M1068 714H1102" fill="none" stroke="#334fa5" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a334fa5)"/>
+<path d="M1345 714H1403" fill="none" stroke="#334fa5" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a334fa5)"/>
+<path d="M1565 408V495H949V644" fill="none" stroke="#006d68" stroke-width="3" stroke-linejoin="round"  marker-end="url(#a006d68)"/>
+<text x="976" y="551" font-size="22" font-weight="600" fill="#006d68" text-anchor="start" class="">音频记忆送入每一层，分别投影为 K 和 V</text>
+<path d="M405 781V833H1563V784" fill="none" stroke="#a9510d" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 7" marker-end="url(#aa9510d)"/>
+<rect x="812" y="811" width="340" height="42" rx="14" fill="#edf1fb" stroke="none" stroke-width="1.7"/>
+<text x="982" y="840" font-size="21" font-weight="600" fill="#a9510d" text-anchor="middle" class="">共享同一份词嵌入权重</text>
+<text x="70" y="918" font-size="26" font-weight="700" fill="#132941" text-anchor="start" class="">逐步生成时的 KV 缓存</text>
+<text x="1730" y="917" font-size="21" font-weight="400" fill="#465f75" text-anchor="end" class="">B 为批量大小，P 为历史 token 数，T 为本次输入长度，P + T ≤ 448</text>
+<rect x="62" y="943" width="815" height="72" rx="14" fill="white" stroke="#d6e0f3" stroke-width="1.7"/>
+<rect x="905" y="943" width="825" height="72" rx="14" fill="white" stroke="#cee3e2" stroke-width="1.7"/>
+<text x="88" y="988" font-size="22" font-weight="600" fill="#334fa5" text-anchor="start" class="">自注意力逐步追加文本 K/V</text>
+<text x="846" y="988" font-size="23" font-weight="500" fill="#334fa5" text-anchor="end" class="data">[B,20,P+T,64]</text>
+<text x="935" y="988" font-size="22" font-weight="600" fill="#006d68" text-anchor="start" class="">交叉注意力复用同一段音频的 K/V</text>
+<text x="1699" y="988" font-size="23" font-weight="500" fill="#006d68" text-anchor="end" class="data">[B,20,1500,64]</text>
+<text x="70" y="1075" font-size="19" font-weight="400" fill="#465f75" text-anchor="start" class="data">openai/whisper-large-v3  ·  HF 06f233fe06e7</text>
+<text x="1730" y="1075" font-size="19" font-weight="400" fill="#465f75" text-anchor="end" class="">配置与 1,259 个权重张量的名称、形状已核对   ·   语言、任务及时间戳由生成流程控制</text>
+</svg>

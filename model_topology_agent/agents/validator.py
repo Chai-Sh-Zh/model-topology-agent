@@ -1,4 +1,4 @@
-from ..hf_source import is_vit_classifier, is_sd3_pipeline
+from ..hf_source import is_vit_classifier, is_sd3_pipeline, is_whisper_model
 from ..models import Topology
 
 class TopologyValidator:
@@ -51,4 +51,7 @@ class TopologyValidator:
         if is_sd3_pipeline(topo.model.config):
             from .sd3_validation import validate_sd3
             errors.extend(validate_sd3(topo))
+        if is_whisper_model(topo.model.config):
+            from .whisper import validate_whisper
+            errors.extend(validate_whisper(topo))
         return errors

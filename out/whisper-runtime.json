@@ -1,0 +1,89 @@
+{
+  "passed": true,
+  "mode": "offline meta tensors",
+  "header_sha256": "dd741168ac1d904425122f228a334f37ac990c7e19994b8e8b2156cf92e731b7",
+  "transformers": "4.57.3",
+  "torch": "2.8.0+cpu",
+  "unique_parameters": 1543490560,
+  "safetensors_tensor_count": 1259,
+  "all_tensor_names_and_shapes_match": true,
+  "shared_weight": [
+    "proj_out.weight",
+    "model.decoder.embed_tokens.weight"
+  ],
+  "encoder": {
+    "layers": 32,
+    "input_features": [
+      1,
+      128,
+      3000
+    ],
+    "last_hidden_state": [
+      1,
+      1500,
+      1280
+    ],
+    "conv1": [
+      1,
+      1280,
+      3000
+    ],
+    "conv2": [
+      1,
+      1280,
+      1500
+    ]
+  },
+  "decoder_prefill": {
+    "layers": 32,
+    "input_ids": [
+      1,
+      3
+    ],
+    "logits": [
+      1,
+      3,
+      51866
+    ],
+    "self_kv": [
+      1,
+      20,
+      3,
+      64
+    ],
+    "cross_kv": [
+      1,
+      20,
+      1500,
+      64
+    ]
+  },
+  "decoder_one_token_step": {
+    "layers": 32,
+    "encoder_recomputed": false,
+    "cross_kv_reused_in_all_layers": true,
+    "logits": [
+      1,
+      1,
+      51866
+    ],
+    "self_kv": [
+      1,
+      20,
+      4,
+      64
+    ],
+    "cross_kv": [
+      1,
+      20,
+      1500,
+      64
+    ]
+  },
+  "limitations": [
+    "Checks module structure, tensor shapes and cache reuse. No pretrained values were loaded and recognition quality was not evaluated."
+  ],
+  "repo_id": "openai/whisper-large-v3",
+  "commit": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+  "audit_sha256": "4fbe8220fe38b6c5a14b67562383acd963102a09f181e795d26561a64f73ecb5"
+}

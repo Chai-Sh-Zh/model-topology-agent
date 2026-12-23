@@ -2,7 +2,7 @@
 TopologyBuilder turns these typed facts into the shared graph IR.
 """
 from dataclasses import dataclass, field
-from ...hf_source import is_vit_classifier
+from ...hf_source import is_vit_classifier, is_whisper_model
 
 @dataclass
 class AdapterFacts:
@@ -95,7 +95,18 @@ class StableDiffusion3Adapter(SpecialistAdapter):
         return AdapterFacts(self.name, "diffusion", {"pipeline": "StableDiffusion3Pipeline"})
 
 
-SPECIALISTS = [StableDiffusion3Adapter(), ViTImageClassificationAdapter(), DeepSeekMLAAdapter(), HybridAttentionAdapter(), DualEncoderContrastiveAdapter(), MultimodalAdapter(), EncoderDecoderAdapter()]
+class WhisperAdapter(SpecialistAdapter):
+    name = "whisper"
+
+    def supports(self, c, m, a):
+        return is_whisper_model({**c, "model_type": m, "architectures": a})
+
+    def analyze(self, c, m, a):
+        return AdapterFacts(self.name, "audio_encoder_decoder",
+                            {"encoder_layers": c.get("encoder_layers"), "decoder_layers": c.get("decoder_layers")})
+
+
+SPECIALISTS = [StableDiffusion3Adapter(), ViTImageClassificationAdapter(), WhisperAdapter(), DeepSeekMLAAdapter(), HybridAttentionAdapter(), DualEncoderContrastiveAdapter(), MultimodalAdapter(), EncoderDecoderAdapter()]
 
 def resolve_specialist(config: dict, model_type: str, architectures: list[str]):
     for adapter in SPECIALISTS:

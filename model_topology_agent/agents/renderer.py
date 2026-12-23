@@ -2,6 +2,7 @@ from __future__ import annotations
 import html, json
 from pathlib import Path
 from ..models import Topology
+from ..hf_source import is_whisper_model
 
 ROOT = Path(__file__).resolve().parents[1]
 CSS_PATH = ROOT / "templates" / "reference_style.css"
@@ -100,6 +101,9 @@ class ReferenceHTMLRenderer:
     def render(self, topo: Topology, output: Path):
         m = topo.model
         reference = _reference_html(topo.diagram_reference)
+        if is_whisper_model(m.config):
+            from .whisper_renderer import render_whisper
+            return render_whisper(topo, output, reference)
         if m.model_type.lower() == 'vit' and m.architectures == ['ViTForImageClassification']:
             from .vit_renderer import render_vit
             return render_vit(topo, output, reference)

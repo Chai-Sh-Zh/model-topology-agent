@@ -86,6 +86,30 @@ Browser: `/usr/bin/google-chrome` via Playwright, viewport 1600×1000.
 - Multimodal patch/crop/frame/audio chunking and exact fusion order still require model-specific source evidence.
 - The static call graph is a best-effort AST view, not a complete Python execution graph.
 
+## Whisper large-v3 topology validation · 2026-12-23
+
+目标为 openai/whisper-large-v3，固定 Hub revision 为 06f233fe06e710322aca913c1bc4249a0d71fce1。采集了该 revision 的 config、preprocessor config、generation config、FP32 权重索引和有界读取的 model.safetensors 头部。没有执行模型仓库代码，没有启用 trust_remote_code，也没有下载完整权重。架构参考图解析到 OpenAI 原图 https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/approach.png。
+
+适配器生成 228 张分层图，提供模块概览和可展开的算子细节。固定权重头含 1,259 个 safetensors 张量和 1,543,490,560 个参数。校验器将每个存储张量唯一归属到可见节点，检查遗漏和重复归属，验证 large-v3 形状常数，并拒绝错误的 FFN 或 KV cache 形状。交付物为 out/whisper-large-v3.html、out/whisper-large-v3.audit.json、out/whisper-large-v3.svg、out/whisper-large-v3.png、out/whisper-runtime.json 和 out/whisper-browser-probe.json。
+
+Transformers 4.57.3 与 PyTorch 2.8.0+cpu 的离线 meta-tensor 检查通过，确认 encoder memory [1,1500,1280]、prefill logits [1,3,51866]、self KV [1,20,3,64]、cross KV [1,20,1500,64]、单 token decode self KV [1,20,4,64]、全部层的 cross KV 复用，以及 tied proj_out.weight alias。该检查没有载入预训练数值。
+
+Chrome/Playwright 探针对全部 228 张图检查节点重叠、文本溢出、边穿越节点和箭头端点，均通过。探针还验证第 31 层下钻、cross KV 证据检查、Escape 返回、390px 窄屏、仅本地 HTML 请求以及零 JavaScript 错误。全套测试为 225 passed，compileall 与 git diff --check 通过。复现命令如下。
+
+~~~bash
+.venv/bin/python -m model_topology_agent.cli \
+  https://huggingface.co/openai/whisper-large-v3 \
+  --revision 06f233fe06e710322aca913c1bc4249a0d71fce1 \
+  --output out/whisper-large-v3.html \
+  --diagram-resolver /home/chaishuangzhi/.agents/skills/model-architecture-diagram/scripts/model_architecture_diagram.py
+.venv/bin/python tests/whisper_export.py
+.venv/bin/python tests/whisper_runtime.py
+.venv/bin/python tests/whisper_browser_probe.py
+.venv/bin/pytest -q
+~~~
+
+产物 SHA-256 为 HTML 19f3a390179457dd0a746fa27a4fed58cdf18b9e7cc0c920fd2e8901ac8610b9、audit 4fbe8220fe38b6c5a14b67562383acd963102a09f181e795d26561a64f73ecb5、SVG 06fc09930452f39fb55d45bd791b4aeb9b0141451dbdb283691524d855dbe3cf、PNG dea6a6ccde32100a4b17e0d5d04fa5cf1c158451f8ff68a1c6e4f8c46f36b246。本验证不评估识别准确率、语言选择或时间戳质量。STFT/Mel 提取和 token sampling 均在可学习网络图边界之外。
+
 ## SD3.5 Large topology validation · 2026-12-23
 
 The target is `stabilityai/stable-diffusion-3.5-large` at fixed Hub commit `371acb7e6e7999a3f8b9e17e4582105f3633a0ef`. Direct official config reads and the live CLI returned HTTP 401 in this session without an HF token. The delivered visualization uses an explicit metadata snapshot. All seven configurations and the Transformer weight index were freshly fetched from the public copy `frankjoshua/stable-diffusion-3.5-large` at `ceddf0a7fdf2064ea28e2213e3b84e4afa170a0f`. Every file's Git blob OID matched the official tree at the pinned target commit. The offline loader also verifies SHA-256 and Git blob OID on the stored contents. The acquisition record is unsigned and can be rechecked with the provenance script.

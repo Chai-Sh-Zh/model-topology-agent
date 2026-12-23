@@ -24,6 +24,15 @@ def is_sd3_pipeline(config: dict) -> bool:
             or str(config.get("model_type", "")).lower() == "stable_diffusion_3")
 
 
+def is_whisper_model(config: dict) -> bool:
+    # Legacy, modality-only descriptions contain generic Transformer dimensions
+    # and can still use the generic audio path. Native configs get strict checks.
+    generic = {"hidden_size", "num_attention_heads"} <= config.keys() and not any(
+        key in config for key in ("d_model", "num_mel_bins", "encoder_layers", "decoder_layers"))
+    return (not generic and str(config.get("model_type", "")).lower() == "whisper"
+            and config.get("architectures") == ["WhisperForConditionalGeneration"])
+
+
 @dataclass
 class HFRepository:
     repo_id: str
@@ -217,7 +226,14 @@ class HuggingFaceSource:
             raise RuntimeError("仓库中没有可读取的 config.json 或 model_index.json，无法建立可靠的模型拓扑")
         repo = HFRepository(repo_id, revision, commit, files, contents)
         base_config = json.loads(contents.get("config.json", contents.get("model_index.json", "{}")))
-        if is_vit_classifier(base_config) and "model.safetensors" in files:
+        if is_whisper_model(base_config):
+            for name in ("preprocessor_config.json", "model.safetensors.index.fp32.json"):
+                if name in files:
+                    try:
+                        contents[name] = self._get(f"{root}/{name}", 4_000_000).decode("utf-8")
+                    except (OSError, HTTPException, RuntimeError, ValueError):
+                        repo.warnings.append(f"无法读取 {name}，缺少相应的配置或索引证据。")
+        if (is_vit_classifier(base_config) or is_whisper_model(base_config)) and "model.safetensors" in files:
             try:
                 repo.weight_header = self._weight_header(f"{root}/model.safetensors", sizes["model.safetensors"])
                 repo.weight_header["commit"] = commit

@@ -244,3 +244,13 @@ python tests/sd3_browser_probe.py
 python -m pip install 'diffusers==0.35.2'
 python tests/sd3_runtime.py
 ~~~
+
+### 7.3 Whisper large-v3 语音到文本拓扑
+
+已为 openai/whisper-large-v3 增加专用 Encoder-Decoder 适配器。固定 Hub revision 为 06f233fe06e710322aca913c1bc4249a0d71fce1。生成过程只读取 config、预处理配置、生成配置、FP32 权重索引和 model.safetensors 头部，不执行 Hub 远程代码，也不下载完整权重。
+
+交付物包括 out/whisper-large-v3.html、out/whisper-large-v3.audit.json、out/whisper-large-v3.svg、out/whisper-large-v3.png、out/whisper-runtime.json 和 out/whisper-browser-probe.json。页面同时提供模块级总览和可展开的算子级细节，共 228 张图。固定权重头包含 1,259 个唯一 safetensors 张量和 1,543,490,560 个参数，每个存储张量都有唯一节点归属。proj_out.weight 是与 model.decoder.embed_tokens.weight 共享存储的 tied alias，不作为第二个 safetensors 张量。
+
+离线 meta-tensor 检查确认 Encoder memory [1,1500,1280]、prefill logits [1,3,51866]、self/cross KV [1,20,3,64] / [1,20,1500,64]，单 token decode self/cross KV [1,20,4,64] / [1,20,1500,64]，以及 cross KV 在所有层复用。Chrome/Playwright 探针遍历 228 张图，验证层 31 下钻、cross KV 检查、Escape 返回、390px 窄屏、无外部请求和无 JavaScript 错误。官方 OpenAI 原始架构图为 https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/approach.png。
+
+本验证没有加载预训练权重，也没有评估识别准确率、语言识别或时间戳质量。STFT、Mel 特征和 token sampling 属于模型边界外。

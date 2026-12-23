@@ -1,11 +1,22 @@
 from __future__ import annotations
-from ..hf_source import is_vit_classifier, is_sd3_pipeline
+from ..hf_source import is_vit_classifier, is_sd3_pipeline, is_whisper_model
 from .vit_shapes import vit_shapes
 
 class ShapeAnalyzer:
     """Config + source-cue symbolic shape derivation. No concrete runtime values guessed."""
     def run(self, config: dict, source_signals: dict | None = None) -> dict:
         c = config; source_signals = source_signals or {}
+        if is_whisper_model(c):
+            from .whisper import whisper_shapes
+            facts = whisper_shapes(c)
+            events = source_signals.get("shape_events", [])
+            return {
+                "whisper": facts, "hidden_size": c["d_model"],
+                "symbols": {"B": "batch", "T": "current decoder tokens", "P": "past decoder tokens"},
+                "encoder_layers": c["encoder_layers"], "decoder_layers": c["decoder_layers"],
+                "source_shape_ops": events, "source_shape_op_count": len(events),
+                "unknowns": [] if c.get("preprocessor_config") else ["preprocessor_config"],
+            }
         if is_sd3_pipeline(c):
             transformer = c.get("transformer_config", {})
             vae = c.get("vae_config", {})

@@ -27,6 +27,9 @@ class RuleTopologyBuilder:
         if adapter == "stable_diffusion_3":
             from .sd3 import build_sd3
             return build_sd3(m, shape_facts)
+        if adapter == "whisper":
+            from .whisper import build_whisper
+            return build_whisper(m)
         key = adapter
         if not key:
             raise UnsupportedArchitecture(f"暂不支持自动规则适配 model_type={mt!r}, architectures={m.architectures!r}；请启用 LLM 适配器或新增架构插件")

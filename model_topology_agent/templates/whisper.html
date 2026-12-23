@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>$title · Whisper 模型拓扑</title>
+<style>$style</style>
+</head>
+<body>
+<header class="top"><div class="brand">WHISPER / 模型拓扑</div><div class="repo"><strong>$title</strong><span id="commit"></span></div><div id="status" class="status">离线静态页面</div></header>
+<main>
+<section class="panel overview" id="overview-panel">
+  <div class="section-head"><div><h1>Whisper large-v3 · 模块级概览</h1><p>语音波形经外部特征提取后，进入 32 层音频编码器。因果解码器读取编码器 memory 生成文本 token。</p></div><span class="pill" id="dims"></span></div>
+  <div class="boundary"><span>外部预处理</span><b>→</b><span>Encoder</span><b>→</b><span>Encoder memory</span><b>→</b><span>Causal Decoder</span><b>→</b><span>Vocabulary logits</span></div>
+  <div id="rootCanvas" class="svg-scroll"></div>
+  <p class="note"><b>边界说明</b> STFT、Mel 滤波器组、对数归一化与采样/解码策略属于模型边界外。图中明确区分 Decoder self-attention KV cache 与 encoder-decoder cross-attention 的 audio K/V cache。</p>
+</section>
+<section class="panel detail" id="detail-panel">
+  <div class="section-head"><div><h2>算子级细节 · 可展开</h2><p>选择模块、层索引和子算子查看真实节点、张量形状、公式、参数键及证据。</p></div><span class="pill" id="graphCount"></span></div>
+  <nav class="tabs" id="tabs" aria-label="模块选择"></nav>
+  <div class="controls">
+    <label>层索引 <select id="layerSelect"></select></label>
+    <label>子图 <select id="subgraphSelect"></select></label>
+    <button id="back" disabled>← 返回模块</button>
+  </div>
+  <div class="workspace"><div id="graphPanel"><h3 id="graphTitle"></h3><p id="graphDescription" class="muted"></p><div id="graphCanvas" class="svg-scroll"></div><div class="legend"><span class="leg-main">激活张量</span><span class="leg-res">残差</span><span class="leg-kv">KV cache</span><span class="leg-ext">边界输入/输出</span></div></div><aside id="inspector"><div class="eyebrow" id="nodePath">选择节点</div><h3 id="nodeTitle">—</h3><div class="shape" id="nodeShape">—</div><pre id="nodeFormula">点击任意算子查看数学语义。</pre><h4>参数键</h4><div id="nodeParams" class="code-list">—</div><h4>证据</h4><div id="nodeEvidence"></div></aside></div>
+</section>
+<section class="panel audit"><details><summary>版本、证据与推导范围</summary><div id="auditContent"></div>$reference</details></section>
+</main>
+<script id="model-data" type="application/json">$data</script>
+<script>$script</script>
+</body></html>

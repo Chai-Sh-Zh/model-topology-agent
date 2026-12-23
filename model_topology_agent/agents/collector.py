@@ -1,8 +1,9 @@
+import hashlib
 import json
 import re
 from collections import Counter
 from ..models import ModelSpec, Evidence
-from ..hf_source import HFRepository, is_vit_classifier, is_sd3_pipeline
+from ..hf_source import HFRepository, is_vit_classifier, is_sd3_pipeline, is_whisper_model
 
 CONFIG_EVIDENCE_KEYS = (
     "hidden_size", "num_hidden_layers", "num_attention_heads", "num_key_value_heads",
@@ -19,6 +20,13 @@ CONFIG_EVIDENCE_KEYS = (
     "projection_dim", "logit_scale_init_value",
     "image_size", "patch_size", "num_channels", "qkv_bias", "layer_norm_eps",
     "hidden_dropout_prob", "attention_probs_dropout_prob", "num_labels", "transformers_version",
+)
+
+WHISPER_EVIDENCE_KEYS = (
+    "d_model", "num_mel_bins", "encoder_layers", "decoder_layers", "encoder_attention_heads",
+    "decoder_attention_heads", "encoder_ffn_dim", "decoder_ffn_dim", "activation_function",
+    "max_source_positions", "max_target_positions", "scale_embedding", "use_cache",
+    "decoder_start_token_id", "eos_token_id", "dropout", "attention_dropout", "activation_dropout",
 )
 
 
@@ -157,6 +165,15 @@ class EvidenceCollector:
             cfg["t5_config"] = cfg.get("text_encoder_3_config", {})
         arch = cfg.get("architectures") or ([cfg.get("_class_name")] if cfg.get("_class_name") else [])
         model_type = cfg.get("model_type", "")
+        if is_whisper_model(cfg):
+            cfg = dict(cfg)
+            for key in ("generation_config", "preprocessor_config"):
+                cfg.pop(key, None)
+                name = key + ".json"
+                if name in repo.contents:
+                    cfg[key] = json.loads(repo.contents[name])
+                    if not isinstance(cfg[key], dict):
+                        raise ValueError(f"{name} 需要 JSON 对象")
         ev = ([Evidence(config_name, "$._class_name", cfg["_class_name"], "config", "E001")]
               if is_sd3_pipeline(cfg) else
               [Evidence(config_name, "$.architectures", json.dumps(arch), "config", "E001"),
@@ -176,7 +193,14 @@ class EvidenceCollector:
             for name, key in component_evidence:
                 if key in cfg:
                     ev.append(Evidence(name, "$", json.dumps(cfg[key], ensure_ascii=False), "component_config", f"E{len(ev)+1:03d}"))
-        for key in dict.fromkeys(CONFIG_EVIDENCE_KEYS):
+        keys = CONFIG_EVIDENCE_KEYS
+        if is_whisper_model(cfg):
+            keys += WHISPER_EVIDENCE_KEYS
+            for key in ("preprocessor_config", "generation_config"):
+                if key in cfg:
+                    ev.append(Evidence(key + ".json", "$", json.dumps(cfg[key], ensure_ascii=False),
+                                       "component_config", f"E{len(ev)+1:03d}"))
+        for key in dict.fromkeys(keys):
             if key in cfg:
                 ev.append(Evidence("config.json", f"$.{key}", str(cfg[key]), "config", f"E{len(ev)+1:03d}"))
         labels = cfg.get("id2label")
@@ -217,6 +241,18 @@ class EvidenceCollector:
                 f"header_sha256={weight_index['header_sha256']}",
                 "safetensors_header", "W001",
             ))
+            # This alternate precision index can corroborate names only. Use the
+            # primary checkpoint header for all shapes, dtypes and byte counts.
+            index_name = "model.safetensors.index.fp32.json"
+            if is_whisper_model(cfg) and index_name in repo.contents:
+                raw = repo.contents[index_name]
+                index = json.loads(raw)
+                names = index.get("weight_map") if isinstance(index, dict) else None
+                if not isinstance(names, dict) or names.keys() != weight_index["tensors"].keys():
+                    raise ValueError("Whisper FP32 索引与 model.safetensors 头的张量名称不一致")
+                digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+                ev.append(Evidence(index_name, "$.weight_map", f"{len(names)} 个张量名与 W001 完全一致，"
+                                   f"index_sha256={digest}", "weight_index", "W002"))
         elif weight_index:
             w_idx = 0
             def add_w(locator: str, excerpt: str):
@@ -239,7 +275,7 @@ class EvidenceCollector:
         warnings = list(repo.warnings)
         if not arch:
             warnings.append("config.json 未提供 architectures；需要从源码或模型卡进一步确认")
-        if is_vit_classifier(cfg):
+        if is_vit_classifier(cfg) or is_whisper_model(cfg):
             if not repo.weight_header and not repo.warnings:
                 warnings.append("缺少可核验的 model.safetensors 头，无法核对参数名称、形状与存储类型。")
         elif not is_sd3_pipeline(cfg) and not any(x.endswith(".py") for x in repo.contents):
