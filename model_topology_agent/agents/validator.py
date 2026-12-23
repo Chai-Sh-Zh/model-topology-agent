@@ -1,3 +1,4 @@
+from ..hf_source import is_vit_classifier
 from ..models import Topology
 
 class TopologyValidator:
@@ -17,6 +18,9 @@ class TopologyValidator:
             adjacency={node_id:[] for node_id in node_ids}
             seen_edges=set()
             for e in g.edges:
+                for ref in e.evidence:
+                    if ref not in evidence_ids:
+                        errors.append(f"{g.id}: {e.source}->{e.target} evidence={ref} 不存在")
                 edge_key=(e.source,e.target,e.kind,e.label)
                 if edge_key in seen_edges: errors.append(f"{g.id}: 重复 edge {e.source}->{e.target}")
                 seen_edges.add(edge_key)
@@ -41,4 +45,7 @@ class TopologyValidator:
         for g in topo.graphs:
             for n in g.nodes:
                 if n.drill and n.drill not in graph_ids: errors.append(f"{g.id}.{n.id}: drill={n.drill} 不存在")
+        if is_vit_classifier(topo.model.config):
+            from .vit import validate_vit
+            errors.extend(validate_vit(topo))
         return errors

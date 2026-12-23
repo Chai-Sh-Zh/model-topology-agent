@@ -1,5 +1,36 @@
 # Validation report · v0.2.0
 
+## ViT image-classification end-to-end validation
+
+The target is `google/vit-base-patch16-224` at fixed Hub commit `3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3`. The CLI also resolved the default `main` revision to this same commit in an earlier run. No model-repository Python code was executed. The optional BBuf lookup returned `no_match`, while topology generation completed normally.
+
+Run these commands from the repository root.
+
+```bash
+.venv/bin/python -m model_topology_agent.cli \
+  https://huggingface.co/google/vit-base-patch16-224 \
+  --revision 3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3 \
+  --output out/vit-base-patch16-224.html
+.venv/bin/python -m pytest -q
+.venv/bin/python tests/vit_runtime.py \
+  out/vit-base-patch16-224.audit.json --output out/vit-runtime.json
+.venv/bin/python tests/vit_browser_probe.py
+FC_LANG=zh-cn .venv/bin/python tests/visual_regression.py
+.venv/bin/python -m compileall -q model_topology_agent tests
+git diff --check
+```
+
+- CLI generated `out/vit-base-patch16-224.html` and `out/vit-base-patch16-224.audit.json`, with 38 graphs and no topology validation errors. `out/vit-main.html` and `out/vit-main.audit.json` were also generated when testing the default `main` name.
+- A separate invocation supplied the locally installed trusted BBuf resolver. It returned `no_match` and did not alter the topology. The machine-local resolver path is omitted here.
+- The full unit suite passes with **102 passed**. `compileall` and `git diff --check` pass.
+- With the explicitly supplied local BBuf resolver, the fixed-commit audit records `no_match` and hashes the resolver and index. That lookup does not alter the topology. The audit records 200 tensors and 86,567,656 parameters, corroborating the classifier weight `[1000,768]` and the 1,000 consecutive class IDs. There are 38 graphs, 437 node shapes and 447 edges. The final audit file SHA-256 is `052b649d9e81cf33da92ee03291a4d0280ec48eb84af14313d36243ad48be332`.
+- The optional Transformers 4.57.3 / PyTorch 2.8.0 CPU runtime verifier runs offline with random weights and random input. It observes 358 tensor operations, confirms token shape `[1,197,768]` and logits shape `[1,1000]`, checks all 12 layers, and measures zero maximum error for the 24 residual additions. `out/vit-runtime.json` embeds the same audit SHA. No pretrained weights are loaded, so this is not an accuracy test.
+- A dedicated Chrome/Playwright browser probe checked all 38 rendered graphs and navigation, drill-down, keyboard selection and return. It records one file URL, no network resources, no JS errors, and zero node overlaps, text overflows, edge hits or arrow issues. The report is `out/vit-browser-probe.json` with `pass: true`. The probe also checks the narrow-screen layer picker, compares the SVG nodes, shapes and connections with the audit, and records both file hashes. The HTML SHA-256 is `f2393ab165807b29cfd41c176bb2d69b790a0b9410dafe21cd82f684d4787206`. Screenshots are in `tests/artifacts/vit-*.png`.
+- `tests/test_vit_renderer.py` covers a malicious `</script>` string in evidence and verifies safe JSON embedding as `\u003c` while retaining correct JSON decoding.
+- The existing `tests/visual_regression.py` has also passed in this environment with `FC_LANG=zh-cn`, which chooses the font matching its golden images. Without that font setting, the pre-existing golden images differ in height by one pixel. ViT-specific browser results above come from the dedicated offline probe.
+
+## Previously recorded project checks
+
 ## Unit and packaging checks
 
 - `python3 -m compileall -q model_topology_agent tests` — passed.

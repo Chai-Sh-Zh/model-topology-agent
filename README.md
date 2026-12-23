@@ -81,6 +81,7 @@ operator / cache / modality cues                           equations / unknowns
 | Multimodal | 已知 VLM/音频视频模型标识，或模态配置 + text config | Text、Vision、Audio、Video encoder、Fusion/Resampler、Language Decoder | patch/crop/frame、音频分块、投影和融合顺序不从名称推断 |
 | Encoder-Decoder | `is_encoder_decoder=true` 或 Seq2Seq 架构声明 | Source Encoder、Target Decoder、Cross-Attention Memory 与独立 Cross-Attention 算子图 | cross-attention 层分布、mask、embedding/head sharing 需源码确认 |
 | Dense / MoE decoder | 已支持的 Llama/Mistral/Qwen2/Qwen3/Phi3/Gemma/Cohere/Mixtral/MiniCPM5-MoE 等声明 | Decoder Block、GQA/Gated GQA Attention、Dense FFN 或 MoE Router/Top-K/Scale/Routed+Shared Experts；支持 `first_k_dense_replace` 首层 Dense + 后续 MoE 分层与权重索引模块佐证 | 无 `modeling*.py` 时仍以低置信度显式保留 Forward 细节待核验 |
+| ViT 图像分类 | `model_type=vit` 且唯一架构声明为 `ViTForImageClassification` | 像素输入、patch/CLS/位置嵌入、12 个可选编码层、Q/K/V 注意力、MLP、两条残差、最终归一化和分类 logits；节点关联权重头、形状和证据 | 当前精确实现标准 Hugging Face ViT 分类路径；不含预处理器、其他 ViT 变体、训练损失和硬件内核调度 |
 
 架构匹配优先级：显式专用特征 > 已知架构族。纯 ViT 等 vision-only 模型不会仅因 `vision_config` 被误分类成带语言 Decoder 的 VLM；不满足已知条件的模型继续失败关闭。
 
@@ -167,6 +168,42 @@ python tests/visual_regression.py --update-golden
 - 完整权重 shard 下载和 tensor metadata 扫描（默认不下载大权重）。
 
 因此，HTML 中的架构模板分支不能自动视为源码事实；请结合 `.audit.json` 的 evidence、assumptions、unresolved 和 L4 源码图审阅。
+
+### 7.1 ViT 图像分类示例
+
+已为 `google/vit-base-patch16-224` 增加专用适配器。生成一个可离线打开的 HTML 和配套审计 JSON。若不使用可选 BBuf 解析器，可运行：
+
+```bash
+model-topology https://huggingface.co/google/vit-base-patch16-224 \
+  --revision 3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3 \
+  --output out/vit-base-patch16-224.html
+```
+
+需要记录 BBuf 查询结果时，可显式指定本地受信任解析器脚本：
+
+```bash
+model-topology https://huggingface.co/google/vit-base-patch16-224 \
+  --revision 3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3 \
+  --output out/vit-base-patch16-224.html \
+  --diagram-resolver /path/to/model_architecture_diagram.py
+```
+
+HTML 包含模块级总览和可展开的算子级细节，可选编码层 0–11，并显示当前节点的形状、参数归属和证据。审计文件与 HTML 来自同一拓扑。若显式提供可信的本地 BBuf 解析器，目标模型查询结果为 `no_match`，该状态只作为参考记录，不会阻止生成。省略解析器时 BBuf 查询为 disabled。模型仓库代码不会被导入或执行。
+
+生成固定版本的文件后，安装项目测试依赖和 Chromium 即可离线复核页面。脚本逐图比对 SVG 与审计数据，检查桌面和窄屏交互，将文件哈希和结果写入 `out/vit-browser-probe.json`，并在 `tests/artifacts/` 保存截图。可通过 `CHROMIUM_EXECUTABLE` 指定浏览器路径。
+
+```bash
+python tests/vit_browser_probe.py
+```
+
+如需离线交叉验证结构，可另外安装 Transformers 4.57.3 和 CPU PyTorch 2.8.0。脚本使用随机初始化权重和随机输入，验证结构、张量流和形状，不会下载预训练权重或评估分类准确率。
+
+```bash
+python tests/vit_runtime.py out/vit-base-patch16-224.audit.json \
+  --output out/vit-runtime.json
+```
+
+截至 2026-12-22，固定提交生成结果为 38 张图，包含 437 个节点形状和 447 条边。审计核验 200 个张量，共 86,567,656 个参数。Chrome 离线探针检查了全部 38 张图、下钻和键盘交互，未发现外部请求、脚本错误、节点重叠、文本溢出、连线穿过非端点节点或箭头端点问题。详细测试命令和 SHA-256 见 `VALIDATION_REPORT.md`。
 
 ## 8. Security
 

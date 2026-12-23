@@ -2,6 +2,7 @@ from pathlib import Path
 from ..hf_source import HuggingFaceSource
 from ..models import Topology
 from .collector import EvidenceCollector
+from .diagram_reference import lookup_diagram
 from .source_analyzer import SourceAnalyzer
 from .topology_builder import RuleTopologyBuilder
 from .validator import TopologyValidator
@@ -19,7 +20,7 @@ class TopologyAgent:
         self.builder=RuleTopologyBuilder(); self.validator=TopologyValidator(); self.shape_analyzer=ShapeAnalyzer()
         self.renderer=ReferenceHTMLRenderer(); self.llm=LLMTopologyAdapter()
 
-    def run(self, url: str, output: str|Path, revision: str|None=None) -> dict:
+    def run(self, url: str, output: str|Path, revision: str|None=None, *, diagram_resolver: Path|None=None) -> dict:
         repo_id, parsed_revision=self.source.parse_url(url)
         repo=self.source.load(repo_id, revision or parsed_revision)
         model=self.collector.run(repo)
@@ -28,7 +29,7 @@ class TopologyAgent:
         try:
             topo=self.builder.run(model,signals,shape_facts)
         except UnsupportedArchitecture:
-            if not self.llm.enabled():
+            if model.model_type == 'vit' or not self.llm.enabled():
                 raise
             evidence={"model": {"repo_id":model.repo_id,"revision":model.revision,"architectures":model.architectures,"model_type":model.model_type,"config":model.config},
                       "source_signals":signals,"shape_facts":shape_facts,
@@ -42,6 +43,7 @@ class TopologyAgent:
             topo=Topology(model,result.get("summary",""),graphs,result.get("confidence","low"),result.get("assumptions",[]),result.get("unresolved",[]))
         errors=self.validator.run(topo)
         if errors: raise ValueError("拓扑校验失败："+"；".join(errors))
+        topo.diagram_reference = lookup_diagram(repo_id, diagram_resolver)
         out=Path(output); self.renderer.render(topo,out)
         report=out.with_suffix('.audit.json')
         import json

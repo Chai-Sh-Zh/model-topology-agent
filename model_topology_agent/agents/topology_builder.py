@@ -21,6 +21,9 @@ class RuleTopologyBuilder:
     def run(self, m: ModelSpec, signals: dict, shape_facts: dict | None = None) -> Topology:
         mt = (m.model_type or "").lower()
         adapter, family = identify_adapter(m.config, mt, m.architectures)
+        if adapter == "vit":
+            from .vit import build_vit
+            return build_vit(m, shape_facts)
         key = adapter
         if not key:
             raise UnsupportedArchitecture(f"暂不支持自动规则适配 model_type={mt!r}, architectures={m.architectures!r}；请启用 LLM 适配器或新增架构插件")

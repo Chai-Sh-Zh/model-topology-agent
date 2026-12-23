@@ -1,9 +1,21 @@
 from __future__ import annotations
+from ..hf_source import is_vit_classifier
+from .vit_shapes import vit_shapes
 
 class ShapeAnalyzer:
     """Config + source-cue symbolic shape derivation. No concrete runtime values guessed."""
     def run(self, config: dict, source_signals: dict | None = None) -> dict:
         c = config; source_signals = source_signals or {}
+        if is_vit_classifier(c):
+            facts = vit_shapes(c)
+            events = source_signals.get("shape_events", [])
+            return {
+                "vit": facts, "symbols": {"B": "batch"}, "source_shape_ops": events,
+                "source_shape_op_count": len(events), "unknowns": [],
+                "hidden_size": facts["hidden_size"], "query_heads": facts["heads"],
+                "head_dim": facts["head_dim"], "layers": facts["layers"],
+                "intermediate_size": facts["intermediate_size"],
+            }
         hidden = c.get("hidden_size", "H")
         qh = c.get("num_attention_heads", c.get("num_heads", "n_q"))
         kvh = c.get("num_key_value_heads", c.get("num_kv_heads", qh))

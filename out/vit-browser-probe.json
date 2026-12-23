@@ -1,0 +1,376 @@
+{
+  "url": "out/vit-base-patch16-224.html",
+  "requests": [
+    "local HTML file"
+  ],
+  "errors": [],
+  "graphs": {
+    "root": {
+      "nodes": 7,
+      "edges": 6,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "embeddings": {
+      "nodes": 10,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_0": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_0": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_0": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_1": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_1": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_1": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_2": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_2": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_2": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_3": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_3": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_3": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_4": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_4": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_4": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_5": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_5": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_5": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_6": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_6": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_6": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_7": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_7": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_7": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_8": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_8": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_8": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_9": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_9": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_9": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_10": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_10": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_10": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "block_11": {
+      "nodes": 8,
+      "edges": 9,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "attention_11": {
+      "nodes": 21,
+      "edges": 22,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    },
+    "mlp_11": {
+      "nodes": 6,
+      "edges": 5,
+      "errors": [],
+      "overlap": [],
+      "textOverflow": [],
+      "edgeHits": [],
+      "arrowIssues": []
+    }
+  },
+  "interaction": {
+    "initial": "block_0/attention",
+    "overview_drill": "block_11/attention",
+    "query": "attention_11/q_proj",
+    "switch_layer": "attention_0/q_proj",
+    "enter": "attention_0/score",
+    "escape": "block_0/attention",
+    "keyboard_drill": "mlp_0/fc1",
+    "back": "block_0/mlp",
+    "narrow_screen": "block_11/mlp"
+  },
+  "html_sha256": "f2393ab165807b29cfd41c176bb2d69b790a0b9410dafe21cd82f684d4787206",
+  "audit_sha256": "052b649d9e81cf33da92ee03291a4d0280ec48eb84af14313d36243ad48be332",
+  "browser": "154.0.8037.57",
+  "commit": "3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3",
+  "overview": {
+    "nodes": 7,
+    "edges": 6,
+    "errors": [],
+    "overlap": [],
+    "textOverflow": [],
+    "edgeHits": [],
+    "arrowIssues": []
+  },
+  "pass": true
+}

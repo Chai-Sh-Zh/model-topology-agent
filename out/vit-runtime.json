@@ -1,0 +1,83 @@
+{
+  "status": "passed",
+  "repo_id": "google/vit-base-patch16-224",
+  "commit": "3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.57.3",
+  "mode": "offline CPU eval, eager attention, random weights and input",
+  "seed": 224,
+  "pretrained_weights_loaded": false,
+  "tensors_checked": 200,
+  "parameters_checked": 86567656,
+  "graphs_checked": 38,
+  "node_shapes_checked": 437,
+  "edges_checked": 447,
+  "observed_tensor_operations": 358,
+  "input_shape": [
+    1,
+    3,
+    224,
+    224
+  ],
+  "token_shape": [
+    1,
+    197,
+    768
+  ],
+  "logits_shape": [
+    1,
+    1000
+  ],
+  "layers": 12,
+  "residual_max_abs_error_per_layer": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ]
+  ],
+  "audit_sha256": "052b649d9e81cf33da92ee03291a4d0280ec48eb84af14313d36243ad48be332"
+}

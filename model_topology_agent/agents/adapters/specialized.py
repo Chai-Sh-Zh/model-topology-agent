@@ -2,6 +2,7 @@
 TopologyBuilder turns these typed facts into the shared graph IR.
 """
 from dataclasses import dataclass, field
+from ...hf_source import is_vit_classifier
 
 @dataclass
 class AdapterFacts:
@@ -71,7 +72,18 @@ class EncoderDecoderAdapter(SpecialistAdapter):
     def analyze(self,c,m,a):
         return AdapterFacts(self.name,"encoder_decoder",{"is_encoder_decoder":True,"num_layers":c.get("num_layers"),"num_decoder_layers":c.get("num_decoder_layers")},["确认 Encoder/Decoder 层数、Cross-Attention 分布、Mask 和共享 Embedding"])
 
-SPECIALISTS = [DeepSeekMLAAdapter(), HybridAttentionAdapter(), DualEncoderContrastiveAdapter(), MultimodalAdapter(), EncoderDecoderAdapter()]
+class ViTImageClassificationAdapter(SpecialistAdapter):
+    name = "vit"
+
+    def supports(self, c, m, a):
+        # Bare ViTModel and other vision tasks have different heads.
+        return is_vit_classifier({"model_type": m, "architectures": a})
+
+    def analyze(self, c, m, a):
+        return AdapterFacts(self.name, "vision_classification")
+
+
+SPECIALISTS = [ViTImageClassificationAdapter(), DeepSeekMLAAdapter(), HybridAttentionAdapter(), DualEncoderContrastiveAdapter(), MultimodalAdapter(), EncoderDecoderAdapter()]
 
 def resolve_specialist(config: dict, model_type: str, architectures: list[str]):
     for adapter in SPECIALISTS:

@@ -1,4 +1,5 @@
 import argparse, json, sys
+from pathlib import Path
 from .agents.pipeline import TopologyAgent
 
 def main():
@@ -6,9 +7,11 @@ def main():
     p.add_argument('model',help='Hugging Face URL or namespace/model')
     p.add_argument('-o','--output',default='model-topology.html')
     p.add_argument('-r','--revision',default=None)
+    p.add_argument('--diagram-resolver', type=Path, metavar='SCRIPT',
+                   help='Optional trusted local BBuf model_architecture_diagram.py script')
     a=p.parse_args()
     try:
-        result=TopologyAgent().run(a.model,a.output,a.revision)
+        result=TopologyAgent().run(a.model,a.output,a.revision,diagram_resolver=a.diagram_resolver)
         print(json.dumps(result,ensure_ascii=False,indent=2))
     except Exception as e:
         print(f'ERROR: {e}',file=sys.stderr); return 2

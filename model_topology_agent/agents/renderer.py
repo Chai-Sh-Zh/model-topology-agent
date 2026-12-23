@@ -11,6 +11,17 @@ def esc(v):
     return html.escape(str(v or ""), quote=True)
 
 
+def _reference_html(reference):
+    if reference.get('kind') == 'existing':
+        return '<div>BBuf 公开原图' + ''.join(
+            f'<p><a href="{esc(d["url"])}" target="_blank" rel="noopener noreferrer">{esc(d["title"])}</a>'
+            f' · {esc(d["source"])} / {esc(d["path"])}</p>' for d in reference['diagrams']
+        ) + '</div>'
+    message = {'no_match': '索引未收录本模型', 'unavailable': '解析器不可用',
+               'timeout': '检索超时', 'error': '解析失败'}.get(reference.get('kind'))
+    return f'<p>BBuf 公开原图 · {message}</p>' if message else ''
+
+
 def _confirmed_facts(topo: Topology) -> list[str]:
     m = topo.model
     c = m.config
@@ -88,6 +99,10 @@ class ReferenceHTMLRenderer:
 
     def render(self, topo: Topology, output: Path):
         m = topo.model
+        reference = _reference_html(topo.diagram_reference)
+        if m.model_type.lower() == 'vit' and m.architectures == ['ViTForImageClassification']:
+            from .vit_renderer import render_vit
+            return render_vit(topo, output, reference)
         cfg = m.config
         name = m.repo_id.split("/")[-1]
         title = f"{name} 模型架构与算子拓扑"
@@ -186,7 +201,7 @@ class ReferenceHTMLRenderer:
 <div class="agent-drawer" id="formulaDrawer"><div class="op-drawer-head"><div class="op-drawer-title"><span class="exp-badge">算子语义与证据</span><b id="formulaTitle">选择一个算子</b></div></div><div class="op-math"><b>公式 / 语义：</b><code id="formulaText">点击图中节点查看。</code></div><div class="op-note"><b>张量形状：</b><code id="formulaShape">—</code></div><div class="agent-evidence" id="formulaEvidence"></div></div>
 <div class="audit-grid"><div class="audit-card audit-fact"><h3>已确认事实</h3><ul id="facts"></ul></div><div class="audit-card audit-map"><h3>分析假设</h3><ul id="assumptions"></ul></div><div class="audit-card audit-open"><h3>待核验事项</h3><ul id="unresolved"></ul></div></div>
 <div class="agent-note"><b>来源文件：</b>{esc(', '.join(source_file_list))}<br><b>注意：</b>本页面不执行 Hugging Face 仓库中的自定义 Python 代码。配置事实、权重索引佐证、源码线索与架构推断分开处理；请以核验报告为准。</div>
-</section></main>
+{reference}</section></main>
 <script>
 const DATA={data};
 const $=s=>document.querySelector(s);let graphId='root',selected=null,phase='prefill',step=0,timer=null;

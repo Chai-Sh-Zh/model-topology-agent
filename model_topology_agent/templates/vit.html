@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>$title · 模型拓扑</title>
+<style>$style</style>
+</head>
+<body>
+<header><div class="bar">
+  <svg class="brand" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#2353ce"/><path d="M8 14L20 8L32 14L20 20Z M8 20L20 26L32 20 M8 26L20 32L32 26" stroke="white" fill="none" stroke-width="2" stroke-linejoin="round"/></svg>
+  <div><div class="eyebrow">VISION TRANSFORMER　/　图像分类</div><h1>$title</h1></div>
+  <div class="version"><strong id="coverage"></strong><a id="commit" target="_blank" rel="noopener noreferrer"></a></div>
+</div></header>
+<main>
+  <section id="step2">
+    <div class="row"><h2>模型概览</h2><span id="dimensions"></span><span class="hint">选中模块展开算子　·　B 为批量大小</span></div>
+    <div class="viewport" id="overview"></div>
+  </section>
+  <section id="step3">
+    <div id="graphTabs" class="row" aria-label="拓扑导航">
+      <button id="back" title="返回上级 (Esc)">← 返回</button>
+      <button data-view="root">全模型</button><button data-view="embeddings">图像嵌入</button>
+      <button data-view="block">编码层</button><button data-view="attention">自注意力</button><button data-view="mlp">MLP</button>
+      <div class="layer-picker"><label for="layer">编码层</label><select id="layer"></select><div id="layers"></div></div>
+    </div>
+    <div id="workspace">
+      <div id="graphPanel">
+        <div class="row"><h2 id="graphTitle"></h2><span id="graphPath"></span></div>
+        <div class="viewport" id="graphCanvas"></div>
+        <div class="legend"><span>激活张量</span><span class="skip">残差连接</span><span class="module">可展开模块</span><span class="hint">Enter 展开　·　Esc 返回</span></div>
+      </div>
+      <aside id="formulaDrawer" aria-label="算子检查器">
+        <div class="eyebrow" id="nodePath"></div><h2 id="formulaTitle" aria-live="polite"></h2>
+        <span class="key">输出形状</span><code id="formulaShape"></code>
+        <div id="formulaText"></div><button id="expand">展开模块 →</button>
+        <div id="parameters"></div><div id="connections"></div>
+        <h3>节点与连线证据</h3><div id="formulaEvidence"></div>
+      </aside>
+    </div>
+  </section>
+  <details id="audit"><summary>版本、证据与推导范围</summary><div id="scope"></div>$reference</details>
+</main>
+<script id="model-data" type="application/json">$data</script>
+<script>$script</script>
+</body></html>

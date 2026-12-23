@@ -19,6 +19,7 @@ class Node:
     kind: str = "op"  # input, op, cache, external, module
     drill: str | None = None
     evidence: list[str] = field(default_factory=list)
+    parameters: list[str] = field(default_factory=list)
 
 @dataclass
 class Edge:
@@ -26,6 +27,7 @@ class Edge:
     target: str
     kind: str = "activation"  # activation, residual, kv_cache, routing, external
     label: str = ""
+    evidence: list[str] = field(default_factory=list)
 
 @dataclass
 class Graph:
@@ -59,6 +61,7 @@ class Topology:
     confidence: str = "medium"
     assumptions: list[str] = field(default_factory=list)
     unresolved: list[str] = field(default_factory=list)
+    diagram_reference: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
